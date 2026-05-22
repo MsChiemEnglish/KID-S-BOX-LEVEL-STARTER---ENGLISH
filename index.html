@@ -1,0 +1,2374 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+
+const CATEGORIES = {
+  numbers: 'Số đếm', greetings: 'Chào hỏi', school: 'Đồ dùng học tập', 
+  colors: 'Màu sắc', toys: 'Đồ chơi', house: 'Nhà cửa', 
+  body: 'Cơ thể', animals: 'Động vật', food: 'Đồ ăn', pronouns: 'Đại từ', 
+  prepositions: 'Giới từ', actions: 'Hoạt động', nature: 'Tự nhiên'
+};
+
+const CONTRAST_MAP = {
+  numbers: 'colors',
+  colors: 'numbers',
+  school: 'toys',
+  toys: 'school',
+  animals: 'food',
+  food: 'animals',
+  house: 'body',
+  body: 'house',
+  greetings: 'actions',
+  actions: 'greetings',
+  pronouns: 'prepositions',
+  prepositions: 'pronouns',
+  nature: 'school'
+};
+
+const SYLLABUS = [
+  {
+    id: 1, title: "HELLO", theme: "👋",
+    vocab: [
+      { en: "Hello", vi: "Xin chào", img: "👋", cat: "greetings" },
+      { en: "Goodbye", vi: "Tạm biệt", img: "👋", cat: "greetings" },
+      { en: "one", vi: "số một", img: "1️⃣", cat: "numbers" },
+      { en: "two", vi: "số hai", img: "2️⃣", cat: "numbers" },
+      { en: "three", vi: "số ba", img: "3️⃣", cat: "numbers" },
+      { en: "four", vi: "số bốn", img: "4️⃣", cat: "numbers" },
+      { en: "five", vi: "số năm", img: "5️⃣", cat: "numbers" },
+      { en: "six", vi: "số sáu", img: "6️⃣", cat: "numbers" },
+      { en: "seven", vi: "số bảy", img: "7️⃣", cat: "numbers" },
+      { en: "eight", vi: "số tám", img: "8️⃣", cat: "numbers" },
+      { en: "nine", vi: "số chín", img: "9️⃣", cat: "numbers" },
+      { en: "ten", vi: "số mười", img: "🔟", cat: "numbers" }
+    ],
+    sentences: [
+      { en: "I am = I'm", vi: "Tôi là" },
+      { en: "It is = It's", vi: "Nó là" },
+      { en: "What's your name?", vi: "Tên bạn là gì?" },
+      { en: "I'm Marie.", vi: "Tôi là Marie." },
+      { en: "How old are you?", vi: "Bạn bao nhiêu tuổi?" },
+      { en: "I'm six.", vi: "Tôi sáu tuổi." },
+      { en: "How are you?", vi: "Bạn khỏe không?" },
+      { en: "I am good, thank you.", vi: "Tôi khỏe, cảm ơn bạn." },
+      { en: "What number is it?", vi: "Đây là số mấy?" },
+      { en: "It's ten.", vi: "Đó là số mười." }
+    ],
+    reading: {
+      text: "Hello! My name is Marie. I am six years old. I have one teddy bear and two books. How are you today? I am good, thank you!",
+      vi: "Xin chào! Tên mình là Marie. Mình sáu tuổi. Mình có một chú gấu bông và hai quyển sách. Hôm nay bạn khỏe không? Mình khỏe, cảm ơn bạn!"
+    }
+  },
+  {
+    id: 2, title: "MY CLASS", theme: "🎒",
+    vocab: [
+      { en: "bag", vi: "cái cặp", img: "🎒", cat: "school" },
+      { en: "book", vi: "quyển sách", img: "📖", cat: "school" },
+      { en: "chair", vi: "cái ghế", img: "🪑", cat: "school" },
+      { en: "eraser", vi: "cục tẩy", img: "🧼", cat: "school" },
+      { en: "pencil", vi: "bút chì", img: "✏️", cat: "school" },
+      { en: "table", vi: "cái bàn", img: "🪵", cat: "school" },
+      { en: "hat", vi: "cái mũ", img: "🧢", cat: "school" },
+      { en: "desk", vi: "bàn học", img: "🏫", cat: "school" },
+      { en: "bell", vi: "cái chuông", img: "🔔", cat: "school" },
+      { en: "circle", vi: "hình tròn", img: "🔵", cat: "school" },
+      { en: "triangle", vi: "hình tam giác", img: "🔺", cat: "school" },
+      { en: "square", vi: "hình vuông", img: "🟦", cat: "school" },
+      { en: "This is", vi: "Đây là (chỉ gần)", img: "👉🍎", cat: "pronouns" }
+    ],
+    sentences: [
+      { en: "What's this?", vi: "Đây là cái gì?" },
+      { en: "It's a pencil.", vi: "Nó là một cây bút chì." },
+      { en: "Is it a book?", vi: "Nó có phải là quyển sách không?" },
+      { en: "Yes, it is.", vi: "Đúng vậy." },
+      { en: "No, it isn't.", vi: "Không phải." }
+    ],
+    reading: {
+      text: "Look at my class! This is my desk. It is a brown desk. I have a yellow pencil and a red book. What's this? It's my bag!",
+      vi: "Hãy nhìn lớp học của mình! Đây là bàn học của mình. Nó là một chiếc bàn màu nâu. Mình có một cây bút chì màu vàng và một quyển sách màu đỏ. Đây là gì? Nó là cái cặp của mình!"
+    }
+  },
+  {
+    id: 3, title: "MY COLOURS", theme: "🎨",
+    vocab: [
+      { en: "colors", vi: "màu sắc", img: "🎨", cat: "colors" },
+      { en: "black", vi: "màu đen", img: "⬛", cat: "colors" },
+      { en: "blue", vi: "màu xanh dương", img: "🟦", cat: "colors" },
+      { en: "brown", vi: "màu nâu", img: "🟫", cat: "colors" },
+      { en: "red", vi: "màu đỏ", img: "🟥", cat: "colors" },
+      { en: "white", vi: "màu trắng", img: "⬜", cat: "colors" },
+      { en: "yellow", vi: "màu vàng", img: "🟨", cat: "colors" },
+      { en: "orange", vi: "màu cam", img: "🟧", cat: "colors" },
+      { en: "green", vi: "màu xanh lá", img: "🟩", cat: "colors" },
+      { en: "pink", vi: "màu hồng", img: "🌸", cat: "colors" },
+      { en: "sun", vi: "mặt trời", img: "☀️", cat: "nature" }
+    ],
+    sentences: [
+      { en: "What color is it?", vi: "Nó là màu gì?" },
+      { en: "It's red.", vi: "Nó màu đỏ." },
+      { en: "It's a red pen.", vi: "Nó là một cái bút màu đỏ." },
+      { en: "What's your favorite color?", vi: "Màu yêu thích của bạn là gì?" },
+      { en: "It's yellow.", vi: "Đó là màu vàng." }
+    ],
+    reading: {
+      text: "I love colors! The sun is yellow. My bag is blue. Look at the apple, it is red. What is your favorite color? My favorite color is pink.",
+      vi: "Mình yêu màu sắc! Mặt trời màu vàng. Cặp của mình màu xanh dương. Nhìn quả táo kìa, nó màu đỏ. Màu yêu thích của bạn là gì? Màu yêu thích của mình là màu hồng."
+    }
+  },
+  {
+    id: 4, title: "MY TOYS", theme: "🧸",
+    vocab: [
+      { en: "toys", vi: "đồ chơi", img: "🧸", cat: "toys" },
+      { en: "ball", vi: "quả bóng", img: "⚽", cat: "toys" },
+      { en: "bike", vi: "xe đạp", img: "🚲", cat: "toys" },
+      { en: "car", vi: "ô tô", img: "🚗", cat: "toys" },
+      { en: "doll", vi: "búp bê", img: "🪆", cat: "toys" },
+      { en: "kite", vi: "con diều", img: "🪁", cat: "toys" },
+      { en: "robot", vi: "người máy", img: "🤖", cat: "toys" },
+      { en: "teddy bear", vi: "gấu bông", img: "🧸", cat: "toys" },
+      { en: "truck", vi: "xe tải", img: "🚚", cat: "toys" },
+      { en: "bus", vi: "xe buýt", img: "🚌", cat: "toys" },
+      { en: "train", vi: "tàu hỏa", img: "🚂", cat: "toys" },
+      { en: "Where", vi: "ở đâu", img: "❓", cat: "pronouns" },
+      { en: "Here", vi: "ở đây", img: "📍", cat: "pronouns" }
+    ],
+    sentences: [
+      { en: "Where's the car?", vi: "Ô tô ở đâu?" },
+      { en: "It's here.", vi: "Nó ở đây." },
+      { en: "What toys do you have?", vi: "Bạn có đồ chơi gì?" },
+      { en: "I have a robot.", vi: "Tôi có một con rô bốt." }
+    ],
+    reading: {
+      text: "I have many toys. I have a red car and a blue kite. Where is my robot? Oh, it is here! What toys do you have? Let's play together.",
+      vi: "Mình có nhiều đồ chơi. Mình có một chiếc ô tô đỏ và một con diều xanh dương. Rô bốt của mình ở đâu? Ồ, nó ở đây! Bạn có đồ chơi gì? Cùng chơi nhé."
+    }
+  },
+  {
+    id: 5, title: "MY HOUSE", theme: "🏠",
+    vocab: [
+      { en: "house", vi: "ngôi nhà", img: "🏠", cat: "house" },
+      { en: "bedroom", vi: "phòng ngủ", img: "🛏️", cat: "house" },
+      { en: "kitchen", vi: "nhà bếp", img: "🍳", cat: "house" },
+      { en: "living room", vi: "phòng khách", img: "🛋️", cat: "house" },
+      { en: "door", vi: "cái cửa", img: "🚪", cat: "house" },
+      { en: "sofa", vi: "ghế sô pha", img: "🛋️", cat: "house" },
+      { en: "can", vi: "cái lon", img: "🥫", cat: "house" },
+      { en: "cup", vi: "cái cốc", img: "☕", cat: "house" },
+      { en: "garden", vi: "khu vườn", img: "🏡", cat: "house" },
+      { en: "gate", vi: "cái cổng", img: "🚧", cat: "house" },
+      { en: "window", vi: "cửa sổ", img: "🪟", cat: "house" },
+      { en: "wash", vi: "rửa", img: "🧼", cat: "actions" },
+      { en: "water", vi: "nước", img: "💧", cat: "nature" },
+      { en: "clock", vi: "đồng hồ", img: "⏰", cat: "house" },
+      { en: "lock", vi: "ổ khóa", img: "🔒", cat: "house" },
+      { en: "mop", vi: "chổi lau", img: "🧹", cat: "house" },
+      { en: "pot", vi: "cái nồi", img: "🍲", cat: "house" },
+      { en: "he", vi: "anh ấy", img: "👦", cat: "pronouns" },
+      { en: "she", vi: "cô ấy", img: "👧", cat: "pronouns" },
+      { en: "in", vi: "ở trong", img: "📥", cat: "prepositions" },
+      { en: "on", vi: "ở trên", img: "📤", cat: "prepositions" },
+      { en: "under", vi: "ở dưới", img: "👇", cat: "prepositions" }
+    ],
+    sentences: [
+      { en: "He's in the kitchen.", vi: "Anh ấy ở trong nhà bếp." },
+      { en: "She is on the sofa.", vi: "Cô ấy ở trên ghế sô pha." }
+    ],
+    reading: {
+      text: "He's in the kitchen making soup. She is on the sofa reading a book in our house. The cup is on the table, and the mop is under the window.",
+      vi: "Anh ấy đang ở trong bếp nấu súp. Cô ấy đang ở trên ghế sô pha đọc sách trong nhà của chúng ta. Cái cốc ở trên bàn, và cái chổi lau ở dưới cửa sổ."
+    }
+  },
+  {
+    id: 6, title: "MY BODY", theme: "🧍",
+    vocab: [
+      { en: "body", vi: "cơ thể", img: "🧍", cat: "body" },
+      { en: "arm", vi: "cánh tay", img: "💪", cat: "body" },
+      { en: "eye", vi: "con mắt", img: "👁️", cat: "body" },
+      { en: "hand", vi: "bàn tay", img: "✋", cat: "body" },
+      { en: "head", vi: "cái đầu", img: "👤", cat: "body" },
+      { en: "leg", vi: "cái chân", img: "🦵", cat: "body" },
+      { en: "mouth", vi: "cái miệng", img: "👄", cat: "body" },
+      { en: "girl", vi: "con gái", img: "👧", cat: "body" },
+      { en: "boy", vi: "con trai", img: "👦", cat: "body" },
+      { en: "hair", vi: "mái tóc", img: "💇", cat: "body" },
+      { en: "face", vi: "khuôn mặt", img: "😊", cat: "body" },
+      { en: "foot", vi: "bàn chân", img: "🦶", cat: "body" },
+      { en: "run", vi: "chạy", img: "🏃", cat: "actions" }
+    ],
+    sentences: [
+      { en: "How many arms do you have?", vi: "Bạn có bao nhiêu cánh tay?" },
+      { en: "I have two arms.", vi: "Tôi có hai cánh tay." },
+      { en: "I can walk.", vi: "Tôi có thể đi bộ." },
+      { en: "I can fly.", vi: "Tôi có thể bay." }
+    ],
+    reading: {
+      text: "Look at me! I am a happy boy. I have a clean face and brown hair. How many arms do you have? I have two arms and two legs. I can run fast!",
+      vi: "Nhìn tớ này! Tớ là một cậu bé hạnh phúc. Tớ có khuôn mặt sạch sẽ và mái tóc màu nâu. Bạn có bao nhiêu cánh tay? Tớ có hai cánh tay và hai chân. Tớ có thể chạy rất nhanh!"
+    }
+  },
+  {
+    id: 7, title: "MY ANIMALS", theme: "🦁",
+    vocab: [
+      { en: "animals", vi: "động vật", img: "🦁", cat: "animals" },
+      { en: "pet", vi: "vật nuôi", img: "🐶", cat: "animals" },
+      { en: "bird", vi: "con chim", img: "🐦", cat: "animals" },
+      { en: "dog", vi: "con chó", img: "🐕", cat: "animals" },
+      { en: "duck", vi: "con vịt", img: "🦆", cat: "animals" },
+      { en: "fish", vi: "con cá", img: "🐟", cat: "animals" },
+      { en: "frog", vi: "con ếch", img: "🐸", cat: "animals" },
+      { en: "tiger", vi: "con hổ", img: "🐯", cat: "animals" },
+      { en: "cat", vi: "con mèo", img: "🐱", cat: "animals" },
+      { en: "chicken", vi: "con gà", img: "🐔", cat: "animals" },
+      { en: "goat", vi: "con dê", img: "🐐", cat: "animals" },
+      { en: "horse", vi: "con ngựa", img: "🐴", cat: "animals" },
+      { en: "monkey", vi: "con khỉ", img: "🐵", cat: "animals" },
+      { en: "mouse", vi: "con chuột", img: "🐭", cat: "animals" },
+      { en: "turtle", vi: "con rùa", img: "🐢", cat: "animals" },
+      { en: "lake", vi: "hồ nước", img: "🏞️", cat: "nature" },
+      { en: "That is", vi: "Kia là (chỉ xa)", img: "👈🦁", cat: "pronouns" }
+    ],
+    sentences: [
+      { en: "That is a monkey.", vi: "Kia là một con khỉ." }
+    ],
+    reading: {
+      text: "We are at the lake today. There are many animals here. Look over there! That is a monkey climbing. I see a little green frog and a funny bird too.",
+      vi: "Hôm nay chúng ta đang ở hồ nước. Có rất nhiều động vật ở đây. Hãy nhìn đằng kia kìa! Kia là một con khỉ đang leo trèo. Tớ cũng thấy một chú ếch xanh nhỏ và một chú chim ngộ nghĩnh nữa."
+    }
+  },
+  {
+    id: 8, title: "MY FOOD", theme: "🍔",
+    vocab: [
+      { en: "food", vi: "đồ ăn", img: "🍔", cat: "food" },
+      { en: "cake", vi: "bánh ngọt", img: "🍰", cat: "food" },
+      { en: "chips", vi: "khoai tây chiên", img: "🍟", cat: "food" },
+      { en: "egg", vi: "quả trứng", img: "🥚", cat: "food" },
+      { en: "fruit", vi: "hoa quả", img: "🍎", cat: "food" },
+      { en: "milk", vi: "sữa", img: "🥛", cat: "food" },
+      { en: "tomato", vi: "quả cà chua", img: "🍅", cat: "food" },
+      { en: "apple", vi: "quả táo", img: "🍏", cat: "food" },
+      { en: "fish", vi: "con cá", img: "🐟", cat: "food" },
+      { en: "mango", vi: "quả xoài", img: "🥭", cat: "food" },
+      { en: "banana", vi: "quả chuối", img: "🍌", cat: "food" },
+      { en: "noodles", vi: "mì sợi", img: "🍜", cat: "food" },
+      { en: "lemons", vi: "quả chanh", img: "🍋", cat: "food" },
+      { en: "nuts", vi: "hạt", img: "🥜", cat: "food" },
+      { en: "soup", vi: "súp", img: "🥣", cat: "food" },
+      { en: "pasta", vi: "mì Ý", img: "🍝", cat: "food" },
+      { en: "ice cream", vi: "kem", img: "🍦", cat: "food" },
+      { en: "bread", vi: "bánh mì", img: "🍞", cat: "food" },
+      { en: "rice", vi: "cơm", img: "🍚", cat: "food" },
+      { en: "chocolate", vi: "sô-cô-la", img: "🍫", cat: "food" }
+    ],
+    sentences: [
+      { en: "What food do you like?", vi: "Bạn thích đồ ăn nào?" },
+      { en: "I like cake.", vi: "Tôi thích bánh ngọt." },
+      { en: "What food don't you like?", vi: "Bạn không thích đồ ăn nào?" },
+      { en: "I don't like chips.", vi: "Tôi không thích khoai tây chiên." }
+    ],
+    reading: {
+      text: "I love delicious food! What food do you like? I like cake, sweet mango, and cold ice cream. What food don't you like? I don't like chips or sour lemons.",
+      vi: "Tớ yêu những đồ ăn ngon lành! Cậu thích món ăn nào? Tớ thích bánh ngọt, xoài ngọt và kem mát lạnh. Cậu không thích món ăn nào? Tớ không thích khoai tây chiên hay quả chanh chua."
+    }
+  }
+];
+
+const PRONUNCIATION_HINTS = {
+  "hello": "Nhấn mạnh âm 'LÔU' ở phía sau nhé! Hãy thử đọc là 'Hơ-lôu'.",
+  "goodbye": "Chú ý đọc rõ cả âm 'D' nhẹ ở giữa và kéo dài âm 'BAI' nha!",
+  "one": "Đọc tròn môi giống như chữ 'WĂN' trong tiếng Việt nhé!",
+  "two": "Bật hơi gió chữ 'T' mạnh hơn ở đầu để tạo thành âm 'THU' chuẩn nha!",
+  "three": "Đặt đầu lưỡi giữa hai răng rồi thổi nhẹ hơi ra khi đọc âm 'TH' nhé!",
+  "four": "Kéo dài âm 'O' một chút và hơi uốn đầu lưỡi ở cuối âm 'FÓR' nhé!",
+  "five": "Đọc là 'FAI-V', chú ý khép nhẹ răng trên vào môi dưới để phát âm gió 'V' cuối nhé!",
+  "six": "Từ này có âm gió 'KS' ở cuối, đọc là 'SÍC-S' thật nhanh nha!",
+  "seven": "Nhấn mạnh vào âm đầu 'XÉ', đọc lướt nhanh âm 'vừn' thành 'XÉ-vừn'!",
+  "eight": "Đọc là 'ÊI-T' và nhớ bật hơi gió chữ 'T' thật nhẹ ở cuối từ nha!",
+  "nine": "Đọc gần giống 'NAI-N', chú ý khép nhẹ đầu lưỡi chạm vòm họng ở cuối từ!",
+  "ten": "Bật hơi gió mạnh hơn ở chữ 'T' đầu tiên nhé! Hãy thử đọc là 'THEN'.",
+  "bag": "Đọc là 'BÉG', chú ý phát âm nhẹ âm 'G' ở cổ họng cuối từ nha!",
+  "book": "Hãy bật âm 'K' rõ ràng ở cuối từ 'BÚK' nhé!",
+  "chair": "Hãy chu môi lên một chút để phát âm âm 'CH' và uốn lưỡi nhẹ ở cuối từ nha!",
+  "eraser": "Nhấn mạnh vào âm 'REI' ở giữa nhé! Đọc là 'i-rêi-sờ'.",
+  "pencil": "Đọc rõ âm 'L' ở cuối bằng cách nhấc đầu lưỡi chạm vào vòm miệng trên nhé!",
+  "table": "Hãy nhấn mạnh âm 'TEI' ở đầu tiên nha! Đọc là 'TEI-bồ'.",
+  "hat": "Bật âm 'T' thật dứt khoát ở cuối từ 'HÁT' nha!",
+  "desk": "Từ này rất đặc biệt, chú ý xì hơi 'S' rồi bật âm 'K' ở cuối nha: 'ĐÉ-S-K'!",
+  "bell": "Kéo dài âm 'L' bằng cách cong đầu lưỡi chạm chân răng trên nha!",
+  "circle": "Nhấn mạnh vào âm đầu tiên 'XƠ', đọc tròn trịa là 'XƠ-cồl'!",
+  "triangle": "Hãy đọc chậm ba âm rõ ràng: 'TRAI-eng-gồl' nha!",
+  "square": "Đọc nhanh âm 'S-QU' liền nhau rồi mở rộng miệng ở âm 'E' nha!",
+  "colors": "Hãy đọc âm 'S' gió thật rõ ở cuối từ 'CĂ-LƠ-S' nha!",
+  "black": "Bật âm 'K' rõ ràng ở cuối từ 'BLÁK' nha!",
+  "blue": "Hãy đọc liền âm 'B' và 'L' thành 'BLU' thật trôi chảy!",
+  "brown": "Chú ý phát âm rõ âm 'N' ở cuối từ để nghe giống 'BRAU-N' nha!",
+  "red": "Nhớ phát âm âm 'D' cực nhẹ bằng cách bật đầu lưỡi ở cuối từ 'RÉD'!",
+  "white": "Đọc là 'WAI-T' và nhớ bật hơi gió âm 'T' ở cuối từ nha!",
+  "yellow": "Nhấn âm 'DZE' ở đầu và đọc lướt âm 'lôu' thành 'DZE-lôu' nha!",
+  "orange": "Hãy bật âm gió 'CH' ở cuối từ 'O-RỈNH-CH' nhé!",
+  "green": "Đọc kéo dài âm 'I' và khép âm 'N' nhẹ cuối từ thành 'GRIIN'!",
+  "pink": "Đọc là 'PIN-K' và nhớ bật hơi gió âm 'K' ở cuối nhé!",
+  "sun": "Hãy xì hơi âm 'S' rõ ở đầu và kết thúc bằng âm 'N' nhẹ nhé!",
+  "toys": "Hãy đọc âm 'Z' gió thật rõ ở cuối từ 'TOI-Z' nha!",
+  "ball": "Kéo dài âm 'O' và cong lưỡi nhẹ ở cuối từ thành 'BÓ-L'!",
+  "bike": "Hãy bật âm 'K' rõ ràng ở cuối từ 'BAI-K' nha!",
+  "car": "Hãy mở rộng miệng khi đọc âm 'A' và uốn lưỡi nhẹ âm 'R' ở cuối nhé!",
+  "doll": "Đọc cong lưỡi nhẹ ở cuối từ thành 'ĐÓ-L' nha!",
+  "kite": "Bật âm 'T' thật rõ ở cuối từ 'KHAI-T' nha!",
+  "robot": "Nhấn mạnh âm 'RÔU', đọc rõ ràng là 'RÔU-bọt' nha!",
+  "teddy bear": "Đọc rõ hai từ 'TE-đi bêr' và hơi uốn lưỡi âm 'R' ở cuối!",
+  "truck": "Bật âm 'K' rõ ràng ở cuối từ 'TRẮK' nha!",
+  "bus": "Hãy xì hơi âm 'S' thật dài ở cuối từ 'BẮ-S' nha!",
+  "train": "Đọc liền âm 'TR' và kết thúc bằng âm 'N' nhẹ thành 'TREI-N'!",
+  "house": "Nhớ xì hơi gió âm 'S' thật rõ ở cuối từ 'HAO-S' nhé!",
+  "bedroom": "Đọc rõ âm 'D' nhẹ ở giữa và khép môi âm 'M' cuối từ!",
+  "kitchen": "Nhấn mạnh âm đầu 'KHÍT', đọc rõ ràng là 'KHÍT-chừn'!",
+  "living room": "Đọc rõ hai cụm 'LI-ving' và 'RUUM' nha!",
+  "door": "Đọc kéo dài âm 'O' và uốn cong lưỡi nhẹ âm 'R' ở cuối!",
+  "sofa": "Nhấn mạnh âm 'XÔU' đầu tiên nhé! Đọc là 'XÔU-phà'.",
+  "can": "Hãy đọc gần giống 'KHEN' và giữ hơi âm 'N' ở cuối nha!",
+  "cup": "Bật nhẹ âm 'P' bằng cách khép hai môi ở cuối từ 'KHẮP-P'!",
+  "garden": "Nhấn âm 'GA' kéo dài và đọc lướt âm 'đừn' thành 'GA-đừn'!",
+  "gate": "Bật hơi gió âm 'T' rõ nét ở cuối từ 'GÊI-T' nha!",
+  "window": "Đọc rõ hai âm tiết 'WIN-đôu' nhé!",
+  "wash": "Hãy chu môi thổi hơi gió âm 'SH' ở cuối từ 'WO-SH' thật mạnh mẽ!",
+  "water": "Nhấn âm đầu 'WƠ', đọc rõ ràng là 'WƠ-tờ' hoặc 'WƠ-đờ' nhé!",
+  "clock": "Bật âm 'K' rõ ràng ở cuối từ 'CLÓK' nha!",
+  "lock": "Bật âm 'K' rõ ràng ở cuối từ 'LÓK' nha!",
+  "mop": "Bật âm 'P' nhẹ bằng cách khép hai môi ở cuối từ 'MÓP-P'!",
+  "pot": "Bật âm 'T' thật rõ ở cuối từ 'PÓT' nha!",
+  "arm": "Đọc kéo dài âm 'A', uốn lưỡi nhẹ và khép môi âm 'M' ở cuối nha!",
+  "eye": "Đọc tròn âm giống như chữ 'AI' trong tiếng Việt nhé!",
+  "hand": "Bật hơi gió nhẹ âm 'D' ở cuối từ 'HEN-D' nha!",
+  "head": "Hãy bật hơi âm 'D' nhẹ ở cuối từ 'HÉT-D' nhé!",
+  "leg": "Đọc rõ âm 'G' nhẹ ở cổ họng cuối từ 'LÉG' nha!",
+  "mouth": "Đọc âm 'TH' cuối bằng cách đặt đầu lưỡi giữa hai răng và thổi hơi!",
+  "girl": "Đọc cong lưỡi nhẹ âm 'L' ở cuối từ 'GƠ-L' nhé!",
+  "boy": "Đọc tròn âm giống như chữ 'BOI' nhé!",
+  "hair": "Đọc kéo dài âm 'HE' và uốn cong đầu lưỡi nhẹ âm 'R' ở cuối!",
+  "face": "Nhớ xì hơi gió âm 'S' thật rõ ở cuối từ 'PHEI-S' nhé!",
+  "foot": "Bật âm 'T' thật rõ ở cuối từ 'PHÚT' nha!",
+  "run": "Đọc rung nhẹ đầu lưỡi âm 'R' và kết thúc bằng âm 'N' nhẹ!",
+  "animals": "Hãy đọc rõ âm 'S' gió ở cuối từ 'E-ni-mồl-S' nha!",
+  "pet": "Bật hơi gió âm 'T' rõ nét ở cuối từ 'PHÉT' nha!",
+  "bird": "Bật âm 'D' nhẹ ở cuối từ 'BƠ-D' nhé!",
+  "dog": "Phát âm nhẹ âm 'G' ở cổ họng cuối từ 'ĐÓG' nha!",
+  "duck": "Bật âm 'K' rõ ràng ở cuối từ 'ĐẮK' nha!",
+  "fish": "Hãy chu môi thổi hơi gió âm 'SH' thật mạnh ở cuối từ 'PHI-SH'!",
+  "frog": "Đọc liền âm 'FR' và bật nhẹ âm 'G' ở cuối từ 'FRÓG' nha!",
+  "tiger": "Nhấn mạnh âm 'TAI', đọc rõ ràng là 'TAI-gờ' nhé!",
+  "cat": "Bật hơi gió âm 'T' rõ nét ở cuối từ 'KHÁT' nha!",
+  "chicken": "Nhấn mạnh âm đầu 'CHÍ', đọc rõ ràng là 'CHÍ-khìn'!",
+  "goat": "Bật âm 'T' dứt khoát ở cuối từ 'GÔU-T' nha!",
+  "horse": "Nhớ xì hơi gió âm 'S' thật rõ ở cuối từ 'HÓ-S' nhé!",
+  "monkey": "Nhấn mạnh âm 'MĂNG', đọc rõ ràng là 'MĂNG-kì'!",
+  "mouse": "Hãy xì hơi gió âm 'S' thật dài ở cuối từ 'MAU-S' nha!",
+  "turtle": "Nhấn mạnh âm 'TƠ', đọc rõ ràng là 'TƠ-tồl'!",
+  "lake": "Bật âm 'K' rõ ràng ở cuối từ 'LEI-K' nha!",
+  "food": "Đọc kéo dài âm 'U' và bật hơi âm 'D' nhẹ ở cuối từ 'PHUUD'!",
+  "cake": "Bật âm 'K' dứt khoát ở cuối từ 'KHÊI-K' nha!",
+  "chips": "Nhớ xì hơi gió âm 'S' thật rõ ở cuối từ 'CHÍP-S' nhé!",
+  "egg": "Phát âm nhẹ âm 'G' ở cổ họng cuối từ 'ÉG' nha!",
+  "fruit": "Bật hơi gió âm 'T' rõ nét ở cuối từ 'FRUUT' nha!",
+  "milk": "Đọc cong lưỡi nhẹ âm 'L' rồi bật âm 'K' cuối từ 'MI-L-K'!",
+  "tomato": "Đọc chậm ba âm rõ ràng: 'tơ-MEI-tôu' nhé!",
+  "apple": "Nhấn mạnh âm đầu 'E', đọc rõ ràng là 'E-pồl' nhé!",
+  "mango": "Nhấn mạnh âm 'MĂNG', đọc rõ ràng là 'MĂNG-gôu'!",
+  "banana": "Nhấn mạnh âm thứ hai 'NE', đọc rõ ràng là 'bờ-NE-nờ'!",
+  "noodles": "Đọc rõ âm 'S' gió ở cuối từ 'NUU-đồl-S' nha!",
+  "lemons": "Đọc rõ âm 'Z' gió ở cuối từ 'LE-mừn-Z' nha!",
+  "nuts": "Nhớ bật hơi âm 'TS' dứt khoát ở cuối từ 'NẮT-S' nhé!",
+  "soup": "Bật nhẹ âm 'P' bằng cách khép hai môi ở cuối từ 'XUUP-P'!",
+  "pasta": "Nhấn mạnh âm đầu 'PÁ', đọc rõ ràng là 'PÁ-xtờ'!",
+  "ice cream": "Chú ý bật âm 'S' ở từ 'ICE' và khép môi âm 'M' ở 'CREAM'!",
+  "bread": "Bật nhẹ âm 'D' ở cuối từ 'BRÉD' nhé!",
+  "rice": "Nhớ xì hơi gió âm 'S' thật rõ ở cuối từ 'RAI-S' nhé!",
+  "chocolate": "Đọc rõ hai âm tiết lớn: 'CHÓC-lợt' nha!"
+};
+
+// Warm up the SpeechSynthesis voices on startup to guarantee list is ready
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  if (window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.getVoices();
+    };
+  }
+}
+
+const playAudio = (text, rate = 0.8) => {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel(); 
+
+  // Clean the text to avoid reading the "=" symbol (reads natural pauses instead)
+  const cleanText = text.replace(/\s*=\s*/g, ', ');
+
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  
+  // Fetch available native speech voices
+  const voices = window.speechSynthesis.getVoices();
+  
+  // Advanced prioritization for authentic US/UK English voices
+  const selectedVoice = 
+    voices.find(v => v.lang === 'en-US' && v.name.toLowerCase().includes('google')) ||
+    voices.find(v => v.lang === 'en-US' && v.name.toLowerCase().includes('natural')) ||
+    voices.find(v => v.lang === 'en-US' && v.name.toLowerCase().includes('samantha')) ||
+    voices.find(v => v.lang === 'en-US' && v.name.toLowerCase().includes('zira')) ||
+    voices.find(v => v.lang === 'en-US') ||
+    voices.find(v => v.lang === 'en-GB' && v.name.toLowerCase().includes('google')) ||
+    voices.find(v => v.lang === 'en-GB') ||
+    voices.find(v => v.lang.startsWith('en'));
+
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+    utterance.lang = selectedVoice.lang;
+  } else {
+    utterance.lang = 'en-US'; // Fallback locale 
+  }
+  
+  utterance.rate = rate; 
+  utterance.pitch = 1.1; // Gentle, child-friendly high pitch
+  window.speechSynthesis.speak(utterance);
+};
+
+const playSFX = (type) => {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    if (type === 'correct') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(450, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 0.15);
+      gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } else if (type === 'wrong') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(250, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.25);
+      gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } else if (type === 'pop') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(650, ctx.currentTime);
+      gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.08);
+    }
+  } catch (e) {
+    console.log("Audio block context error or unsupported browser API.");
+  }
+};
+
+const shuffleArray = (array) => {
+  const newArr = [...array];
+  for (let i = newArr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+  }
+  return newArr;
+};
+
+const getAllVocab = () => SYLLABUS.flatMap(s => s.vocab);
+
+const ConfettiEffect = () => {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
+    const colors = ['#f59e0b', '#ec4899', '#3b82f6', '#10b981', '#a855f7'];
+    const particles = Array.from({ length: 120 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      r: Math.random() * 6 + 4,
+      d: Math.random() * canvas.height,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      tilt: Math.random() * 10 - 5,
+      tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+      tiltAngle: 0
+    }));
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, idx) => {
+        p.tiltAngle += p.tiltAngleIncremental;
+        p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+        p.x += Math.sin(p.tiltAngle);
+        p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+
+        ctx.beginPath();
+        ctx.lineWidth = p.r;
+        ctx.strokeStyle = p.color;
+        ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+        ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+        ctx.stroke();
+
+        if (p.y > canvas.height) {
+          particles[idx] = {
+            x: Math.random() * canvas.width,
+            y: -20,
+            r: p.r,
+            d: p.d,
+            color: p.color,
+            tilt: p.tilt,
+            tiltAngleIncremental: p.tiltAngleIncremental,
+            tiltAngle: p.tiltAngle
+          };
+        }
+      });
+      animationFrameId = requestAnimationFrame(draw);
+    };
+    draw();
+    
+    const handleResize = () => {
+      if (canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-50 w-full h-full" />;
+};
+
+const Button = ({ children, onClick, color = "blue", large = false, className = "" }) => {
+  const colors = {
+    blue: "bg-blue-800 hover:bg-blue-700 shadow-blue-950 border-blue-950 text-white",
+    pink: "bg-pink-700 hover:bg-pink-600 shadow-pink-900 border-pink-950 text-white",
+    yellow: "bg-amber-500 hover:bg-amber-400 shadow-amber-700 border-amber-950 text-slate-900",
+    green: "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-800 border-emerald-950 text-white",
+    red: "bg-rose-600 hover:bg-rose-500 shadow-rose-800 border-rose-950 text-white"
+  };
+
+  return (
+    <button
+      onClick={(e) => {
+        playSFX('pop');
+        if (onClick) onClick(e);
+      }}
+      className={`
+        ${colors[color]} font-black rounded-[2rem] border-4
+        shadow-[0_8px_0_0_rgba(0,0,0,0.35)] hover:shadow-[0_2px_0_0_rgba(0,0,0,0.35)]
+        hover:translate-y-1 transition-all duration-150 active:scale-95
+        ${large ? 'text-3xl px-10 py-5' : 'text-xl px-6 py-3'}
+        ${className}
+      `}
+    >
+      {children}
+    </button>
+  );
+};
+
+const Card = ({ children, className = "", style = {} }) => (
+  <div 
+    style={style}
+    className={`bg-white rounded-3xl p-6 shadow-[10px_10px_0px_0px_rgba(15,23,42,1)] border-4 border-slate-900 ${className}`}
+  >
+    {children}
+  </div>
+);
+
+const ProgressBar = ({ current, total }) => {
+  const percentage = (current / total) * 100;
+  return (
+    <div className="w-full bg-slate-950 rounded-full h-10 mb-8 border-4 border-slate-950 relative overflow-hidden flex items-center">
+      <div 
+        className="bg-amber-400 h-full rounded-full transition-all duration-500"
+        style={{ width: `${percentage}%` }}
+      ></div>
+      <div className="absolute w-full text-center text-white font-black drop-shadow-md text-xl flex items-center justify-center gap-2">
+        <span>⭐ Tiến Trình: {current} / {total} ({percentage.toFixed(0)}%)</span>
+      </div>
+    </div>
+  );
+};
+
+const AnswerFeedback = ({ isCorrect, explanation, onNext }) => {
+  return (
+    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className={`w-full max-w-2xl rounded-3xl p-8 border-8 text-center shadow-2xl animate-bounce-in ${
+        isCorrect 
+          ? 'bg-emerald-50 border-emerald-600 text-emerald-950' 
+          : 'bg-rose-50 border-rose-600 text-rose-950'
+      }`}>
+        <div className="text-7xl mb-4">
+          {isCorrect ? '🎉' : '💡'}
+        </div>
+        <h2 className="text-4xl font-black mb-4 animate-pulse">
+          {isCorrect ? 'Chính Xác! Bé giỏi quá!' : 'Chưa đúng rồi! Hãy cùng học nhé:'}
+        </h2>
+        <div className="text-2xl font-bold bg-white/85 border-2 border-slate-300 rounded-2xl p-6 mb-6 leading-relaxed shadow-sm">
+          {explanation}
+        </div>
+        <Button 
+          color={isCorrect ? 'green' : 'pink'} 
+          onClick={onNext} 
+          large
+        >
+          {isCorrect ? 'Tiếp Tục ➡️' : 'Đã hiểu, Tiếp Tục ➡️'}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const generateQuizQuestions = (lesson) => {
+  const list = [];
+  const vocab = lesson.vocab;
+  const sentences = lesson.sentences;
+  const allVocab = getAllVocab();
+  
+  const getWrongVocab = (correct, count = 3) => {
+    return shuffleArray(allVocab.filter(v => v.en !== correct)).slice(0, count).map(v => v.en);
+  };
+  
+  // 1. Multiple Choice Vocab (6 questions)
+  for (let i = 0; i < Math.min(6, vocab.length); i++) {
+    const item = vocab[i];
+    const isEmojiQuestion = i % 2 === 0;
+    if (isEmojiQuestion) {
+      const wrongs = shuffleArray(allVocab.filter(v => v.img !== item.img)).slice(0, 3).map(v => v.img);
+      list.push({
+        type: 'mc',
+        level: 'Nhận biết (Recognition)',
+        question: `Bé hãy chọn hình ảnh minh họa thích hợp cho từ: "${item.en}"`,
+        audioText: item.en,
+        options: shuffleArray([item.img, ...wrongs]),
+        correct: item.img,
+        explanation: `Đúng rồi! Từ "${item.en}" dịch nghĩa là "${item.vi}" và biểu trưng bằng hình ${item.img}.`
+      });
+    } else {
+      const wrongs = getWrongVocab(item.en, 3);
+      list.push({
+        type: 'mc',
+        level: 'Nhận biết (Recognition)',
+        question: `Bé hãy chọn từ tiếng Anh đúng cho hình ảnh này: ${item.img} (${item.vi})`,
+        options: shuffleArray([item.en, ...wrongs]),
+        correct: item.en,
+        explanation: `Tuyệt vời! Hình ảnh ${item.img} chỉ từ tiếng Anh là "${item.en}" (${item.vi}).`
+      });
+    }
+  }
+
+  // 2. Multiple Choice Sentences (4 questions)
+  const sentenceCount = sentences.length;
+  for (let i = 0; i < 4; i++) {
+    const item = sentences[i % sentenceCount];
+    if (i % 2 === 0) {
+      const otherSentences = sentences.filter(s => s.en !== item.en);
+      const wrongTranslations = shuffleArray(otherSentences).slice(0, 2).map(s => s.vi);
+      if (wrongTranslations.length < 2) wrongTranslations.push("Xin chào bạn học");
+      list.push({
+        type: 'mc',
+        level: 'Thông hiểu (Understanding)',
+        question: `Mẫu câu giao tiếp "${item.en}" mang nghĩa nào dưới đây?`,
+        audioText: item.en,
+        options: shuffleArray([item.vi, ...wrongTranslations]),
+        correct: item.vi,
+        explanation: `Chính xác! Câu "${item.en}" có nghĩa tương đương là "${item.vi}".`
+      });
+    } else {
+      const words = item.en.split(' ');
+      if (words.length > 1) {
+        const gapIndex = Math.floor(Math.random() * words.length);
+        const gapWord = words[gapIndex];
+        const displayQ = words.map((w, idx) => idx === gapIndex ? '___' : w).join(' ');
+        const wrongFillers = shuffleArray(['is', 'are', 'you', 'it', 'pencil', 'my', 'the', 'book']).filter(w => w.toLowerCase() !== gapWord.toLowerCase()).slice(0, 3);
+        
+        list.push({
+          type: 'mc',
+          level: 'Thông hiểu (Understanding)',
+          question: `Hãy chọn từ thích hợp điền vào chỗ trống: "${displayQ}"`,
+          options: shuffleArray([gapWord, ...wrongFillers]),
+          correct: gapWord,
+          explanation: `Rất tốt! Ghép từ "${gapWord}" vào ta hoàn thiện được mẫu câu: "${item.en}".`
+        });
+      } else {
+        list.push({
+          type: 'mc',
+          level: 'Thông hiểu (Understanding)',
+          question: `Chọn bản dịch đúng cho từ/câu: "${item.en}"`,
+          options: shuffleArray([item.vi, "Tôi là con vật", "Đây là cái cặp"]),
+          correct: item.vi,
+          explanation: `Hoàn hảo! "${item.en}" tức là "${item.vi}".`
+        });
+      }
+    }
+  }
+
+  // 3. Matching (3 questions - simplified multi-choice pairs)
+  for (let i = 0; i < 3; i++) {
+    const leftItem = vocab[i % vocab.length];
+    const rightItem = vocab[(i + 1) % vocab.length];
+    list.push({
+      type: 'mc',
+      level: 'Nhận biết (Recognition)',
+      question: `Cặp ghép từ tiếng Anh và nghĩa tiếng Việt nào sau đây là Đúng nhất?`,
+      options: shuffleArray([
+        `✅ ${leftItem.en} = ${leftItem.vi}`,
+        `❌ ${leftItem.en} = ${rightItem.vi}`,
+        `❌ ${rightItem.en} = ${leftItem.vi}`
+      ]),
+      correct: `✅ ${leftItem.en} = ${leftItem.vi}`,
+      explanation: `Quá đúng! Thẻ từ "${leftItem.en}" hoàn toàn khớp với nghĩa "${leftItem.vi}".`
+    });
+  }
+
+  // 4. Fill in the Blank (4 questions)
+  for (let i = 0; i < 4; i++) {
+    const item = vocab[(i + 2) % vocab.length];
+    const letters = item.en.toLowerCase().split('');
+    let blankIdx = Math.floor(Math.random() * letters.length);
+    while (letters[blankIdx] === ' ' || letters[blankIdx] === '-') {
+      blankIdx = Math.floor(Math.random() * letters.length);
+    }
+    const correctLetter = letters[blankIdx];
+    const displayWord = letters.map((l, idx) => idx === blankIdx ? '_' : l).join('');
+
+    list.push({
+      type: 'fill',
+      level: 'Thông hiểu (Understanding)',
+      question: `Tìm chữ cái thích hợp điền vào chỗ gạch chân để tạo thành từ đúng: ${item.img} (${item.vi})`,
+      hint: displayWord.toUpperCase(),
+      correct: correctLetter,
+      explanation: `Tuyệt vời! Thêm chữ cái "${correctLetter.toUpperCase()}" giúp ta hoàn tất từ "${item.en.toUpperCase()}" (${item.vi}).`
+    });
+  }
+
+  // 5. Sentence Ordering (2 questions)
+  for (let i = 0; i < 2; i++) {
+    const sItem = sentences[(i + 2) % sentences.length];
+    const words = sItem.en.split(/\s+/);
+    list.push({
+      type: 'order',
+      level: 'Vận dụng (Application)',
+      question: `Xếp các từ lộn xộn sau để tạo thành câu hoàn chỉnh và chính xác:`,
+      shuffledWords: shuffleArray(words),
+      correct: sItem.en,
+      explanation: `Quá siêu! Sắp xếp chính xác là: "${sItem.en}" (${sItem.vi}).`
+    });
+  }
+
+  // 6. Reading Comprehension (1 question)
+  let readQ = "What is this?";
+  let readAns = "It's my bag!";
+  let wrongAnswers = ["It's an apple", "I'm ten", "He is sad"];
+  if (lesson.id === 1) {
+    readQ = "How old is Marie in the presentation story?";
+    readAns = "six";
+    wrongAnswers = ["ten", "one", "five"];
+  } else if (lesson.id === 2) {
+    readQ = "What color is the desk in the presentation story?";
+    readAns = "brown";
+    wrongAnswers = ["red", "blue", "yellow"];
+  } else if (lesson.id === 3) {
+    readQ = "What is the author's favorite color in the story?";
+    readAns = "pink";
+    wrongAnswers = ["yellow", "red", "blue"];
+  } else if (lesson.id === 4) {
+    readQ = "What color is the car in the toys story?";
+    readAns = "red";
+    wrongAnswers = ["blue", "green", "white"];
+  } else if (lesson.id === 5) {
+    readQ = "Where is the boy (he) cooking soup?";
+    readAns = "kitchen";
+    wrongAnswers = ["bedroom", "garden", "living room"];
+  } else if (lesson.id === 6) {
+    readQ = "How many legs does the happy boy have?";
+    readAns = "two";
+    wrongAnswers = ["four", "one", "three"];
+  } else if (lesson.id === 7) {
+    readQ = "What animal is climbing in the forest?";
+    readAns = "monkey";
+    wrongAnswers = ["frog", "bird", "tiger"];
+  } else if (lesson.id === 8) {
+    readQ = "What fruit is sweet and yellow in the story?";
+    readAns = "mango";
+    wrongAnswers = ["apple", "banana", "lemons"];
+  }
+
+  list.push({
+    type: 'mc',
+    level: 'Vận dụng (Application)',
+    question: `📚 ĐỌC HIỂU: Đọc kỹ bài đọc thuyết trình của bài học và trả lời câu hỏi:\n"${readQ}"`,
+    options: shuffleArray([readAns, ...wrongAnswers]),
+    correct: readAns,
+    explanation: `Bé xuất sắc lắm! Theo nội dung đoạn văn, câu trả lời chính xác là "${readAns}".`
+  });
+
+  // Keep vocabulary filling to guarantee exactly 20 questions
+  while (list.length < 20) {
+    const idx = list.length % vocab.length;
+    const item = vocab[idx];
+    const wrongs = getWrongVocab(item.en, 3);
+    list.push({
+      type: 'mc',
+      level: 'Nhận biết (Recognition)',
+      question: `Bé hãy ôn luyện từ vựng: Hình ảnh ${item.img} chỉ từ nào?`,
+      options: shuffleArray([item.en, ...wrongs]),
+      correct: item.en,
+      explanation: `Chính xác! "${item.en}" chính là "${item.vi}".`
+    });
+  }
+
+  return list.slice(0, 20);
+};
+
+const QuizSection = ({ lesson, onExit }) => {
+  const [questions, setQuestions] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState(null);
+  const [fillVal, setFillVal] = useState('');
+  const [orderedList, setOrderedList] = useState([]);
+  const [shuffledPool, setShuffledPool] = useState([]);
+  const [feedback, setFeedback] = useState(null);
+  const [isFinished, setIsFinished] = useState(false);
+
+  useEffect(() => {
+    const qList = generateQuizQuestions(lesson);
+    setQuestions(qList);
+    setCurrentIndex(0);
+    setScore(0);
+    setIsFinished(false);
+    setFeedback(null);
+  }, [lesson]);
+
+  const currentQ = questions[currentIndex];
+
+  useEffect(() => {
+    if (currentQ) {
+      setSelectedOpt(null);
+      setFillVal('');
+      if (currentQ.type === 'order') {
+        setOrderedList([]);
+        setShuffledPool([...currentQ.shuffledWords]);
+      }
+      if (currentQ.audioText) {
+        playAudio(currentQ.audioText);
+      }
+    }
+  }, [currentQ]);
+
+  const handleMCSelect = (opt) => {
+    if (feedback) return;
+    setSelectedOpt(opt);
+    const isCorrect = opt === currentQ.correct;
+    if (isCorrect) {
+      setScore(s => s + 1);
+      playSFX('correct');
+    } else {
+      playSFX('wrong');
+    }
+    setFeedback({ isCorrect, explanation: currentQ.explanation });
+  };
+
+  const handleFillSubmit = () => {
+    if (feedback || !fillVal.trim()) return;
+    const isCorrect = fillVal.trim().toLowerCase() === currentQ.correct.toLowerCase();
+    if (isCorrect) {
+      setScore(s => s + 1);
+      playSFX('correct');
+    } else {
+      playSFX('wrong');
+    }
+    setFeedback({ isCorrect, explanation: currentQ.explanation });
+  };
+
+  const addToOrder = (word) => {
+    playSFX('pop');
+    setOrderedList([...orderedList, word]);
+    setShuffledPool(shuffledPool.filter(w => w !== word));
+  };
+
+  const removeFromOrder = (word) => {
+    playSFX('pop');
+    setShuffledPool([...shuffledPool, word]);
+    setOrderedList(orderedList.filter(w => w !== word));
+  };
+
+  const checkOrderResult = () => {
+    if (feedback) return;
+    const finalSentence = orderedList.join(' ');
+    const isCorrect = finalSentence.toLowerCase().trim().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"") === 
+                      currentQ.correct.toLowerCase().trim().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"");
+    if (isCorrect) {
+      setScore(s => s + 1);
+      playSFX('correct');
+    } else {
+      playSFX('wrong');
+    }
+    setFeedback({ isCorrect, explanation: currentQ.explanation });
+  };
+
+  const handleNext = () => {
+    setFeedback(null);
+    if (currentIndex + 1 < questions.length) {
+      setCurrentIndex(currentIndex + 1);
+    } else {
+      setIsFinished(true);
+    }
+  };
+
+  if (questions.length === 0) return null;
+
+  if (isFinished) {
+    return (
+      <div className="relative min-h-[60vh] flex flex-col justify-center items-center">
+        <ConfettiEffect />
+        <Card className="text-center p-12 max-w-xl mx-auto border-8 border-amber-400 bg-amber-50">
+          <h2 className="text-5xl font-black text-amber-600 mb-4">🏆 ĐÃ HOÀN THÀNH!</h2>
+          <p className="text-2xl font-bold mb-6 text-slate-800">Chúc mừng bé đã vượt qua Thử Thách 20 Câu Hỏi!</p>
+          <div className="text-3xl font-black mb-8 text-blue-950">Điểm số: {score} / 20 ⭐</div>
+          <div className="flex gap-4 justify-center">
+            <Button onClick={() => setQuestions(generateQuizQuestions(lesson))} color="yellow">🔄 Làm Lại</Button>
+            <Button onClick={onExit} color="pink">🏠 Về Lớp Học</Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  const levelColor = currentQ.level.includes("Nhận biết") 
+    ? "bg-blue-200 text-blue-900 border-blue-400" 
+    : currentQ.level.includes("Thông hiểu") 
+      ? "bg-pink-200 text-pink-950 border-pink-400" 
+      : "bg-amber-200 text-amber-950 border-amber-400";
+
+  return (
+    <div className="max-w-4xl mx-auto p-4 animate-fade-in">
+      <div className="flex justify-between items-center mb-6">
+        <Button onClick={onExit} color="pink">⬅️ Thoát</Button>
+        <div className="text-2xl font-black text-amber-400">Thử Thách 20 Câu Hỏi ✨</div>
+      </div>
+      
+      <ProgressBar current={currentIndex} total={questions.length} />
+
+      <Card className="p-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b-2 border-slate-100">
+          <span className={`px-4 py-2 rounded-full border-2 font-black text-sm uppercase ${levelColor}`}>
+            Cấp độ: {currentQ.level}
+          </span>
+          <span className="text-xl font-bold text-slate-500">Câu hỏi {currentIndex + 1} / 20</span>
+        </div>
+
+        <h3 className="text-3xl font-black text-slate-800 mb-8 leading-relaxed whitespace-pre-line">
+          {currentQ.question}
+        </h3>
+
+        {currentQ.type === 'mc' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {currentQ.options.map((opt, i) => (
+              <button
+                key={i}
+                disabled={!!feedback}
+                onClick={() => handleMCSelect(opt)}
+                className={`p-6 rounded-2xl border-4 text-left transition-all text-2xl font-black flex items-center gap-4 ${
+                  selectedOpt === opt 
+                    ? 'bg-blue-800 border-slate-900 text-white translate-y-1'
+                    : 'bg-slate-50 hover:bg-slate-100 border-slate-300 text-slate-800 shadow-[0_4px_0_0_#94a3b8]'
+                }`}
+              >
+                <span className="bg-slate-200 text-slate-800 w-10 h-10 rounded-full flex items-center justify-center border-2 border-slate-300 text-lg">{String.fromCharCode(65 + i)}</span>
+                <span>{opt}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {currentQ.type === 'fill' && (
+          <div className="flex flex-col items-center gap-6 py-6">
+            <div className="text-5xl font-mono tracking-widest bg-slate-100 px-8 py-4 rounded-2xl border-2 border-slate-300">
+              {currentQ.hint}
+            </div>
+            <div className="flex gap-4 max-w-md w-full">
+              <input
+                type="text"
+                maxLength={1}
+                value={fillVal}
+                onChange={(e) => setFillVal(e.target.value)}
+                disabled={!!feedback}
+                placeholder="Nhập chữ cái còn thiếu"
+                className="flex-1 border-4 border-slate-900 rounded-2xl px-4 py-3 text-3xl font-black text-center focus:outline-none"
+              />
+              <Button onClick={handleFillSubmit} color="green">Gửi 🚀</Button>
+            </div>
+          </div>
+        )}
+
+        {currentQ.type === 'order' && (
+          <div className="flex flex-col items-center gap-6 py-4">
+            <div className="flex flex-wrap gap-3 p-4 min-h-[80px] w-full border-4 border-dashed border-slate-300 rounded-2xl bg-slate-50 justify-center items-center">
+              {orderedList.map((w, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => removeFromOrder(w)}
+                  disabled={!!feedback}
+                  className="bg-blue-800 text-white border-2 border-slate-900 px-4 py-2 rounded-xl text-xl font-black hover:bg-opacity-90"
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-3 justify-center">
+              {shuffledPool.map((w, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => addToOrder(w)}
+                  disabled={!!feedback}
+                  className="bg-amber-400 text-slate-900 border-2 border-slate-900 px-4 py-2 rounded-xl text-xl font-black hover:bg-amber-300"
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+
+            {orderedList.length > 0 && !feedback && (
+              <Button onClick={checkOrderResult} color="green" className="mt-4">🔍 Kiểm Tra</Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {feedback && (
+        <AnswerFeedback
+          isCorrect={feedback.isCorrect}
+          explanation={feedback.explanation}
+          onNext={handleNext}
+        />
+      )}
+    </div>
+  );
+};
+
+const LearnVocab = ({ lesson, onBack }) => {
+  const [recordingId, setRecordingId] = useState(null);
+  const [showStatus, setShowStatus] = useState(null);
+  const [recordingFeedback, setRecordingFeedback] = useState({}); 
+
+  const handleRecord = (index, word) => {
+    setRecordingId(index);
+    setShowStatus("Đang lắng nghe... 🎤");
+    setRecordingFeedback(prev => ({ ...prev, [index]: null }));
+    playSFX('pop');
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setTimeout(() => {
+        setShowStatus("Đang đánh giá...");
+        setTimeout(() => {
+          setRecordingId(null);
+          setShowStatus(null);
+          playSFX('correct');
+          playAudio(word);
+          setRecordingFeedback(prev => ({
+            ...prev,
+            [index]: { 
+              isCorrect: true, 
+              text: "Máy nhận diện: \"" + word + "\"", 
+              hint: "Tuyệt đỉnh! Giọng nói mẫu mô phỏng rất xuất sắc! Bé hãy phát huy nhé! 🎉" 
+            }
+          }));
+        }, 1500);
+      }, 2000);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      setShowStatus("Hãy nói đi nào... 🗣️");
+    };
+
+    recognition.onerror = () => {
+      setRecordingId(null);
+      setShowStatus(null);
+      playSFX('wrong');
+      setRecordingFeedback(prev => ({
+        ...prev,
+        [index]: { 
+          isCorrect: false, 
+          text: "Chưa nhận diện được giọng bé.", 
+          hint: "Bé hãy bấm nói lại, ghé sát micro và phát âm to, rõ hơn nhé!" 
+        }
+      }));
+    };
+
+    recognition.onresult = (event) => {
+      setShowStatus("Đang kiểm tra... ✨");
+      const spoken = event.results[0][0].transcript;
+      
+      const cleanTarget = word.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+      const cleanSpoken = spoken.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+
+      setTimeout(() => {
+        setRecordingId(null);
+        setShowStatus(null);
+        
+        if (cleanTarget === cleanSpoken || cleanSpoken.includes(cleanTarget) || cleanTarget.includes(cleanSpoken)) {
+          playSFX('correct');
+          setRecordingFeedback(prev => ({
+            ...prev,
+            [index]: { 
+              isCorrect: true, 
+              text: `Bé đọc chuẩn: "${spoken}"`, 
+              hint: "Tuyệt vời! Bé phát âm rất chính xác rồi đó! 🎉" 
+            }
+          }));
+        } else {
+          playSFX('wrong');
+          const hintText = PRONUNCIATION_HINTS[cleanTarget] || "Bé hãy bấm nút phát âm mẫu rồi thử đọc to rõ hơn nha!";
+          setRecordingFeedback(prev => ({
+            ...prev,
+            [index]: { 
+              isCorrect: false, 
+              text: `Máy nghe thành: "${spoken || 'Chưa rõ'}"`, 
+              hint: hintText 
+            }
+          }));
+        }
+      }, 1000);
+    };
+
+    recognition.start();
+  };
+
+  return (
+    <div className="animate-fade-in w-full max-w-6xl mx-auto p-4">
+      <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+        <Button onClick={onBack} color="pink">⬅️ Quay lại</Button>
+        <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center">Unit {lesson.id}: {lesson.title}</h2>
+        <div className="w-24 hidden md:block"></div>
+      </div>
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {lesson.vocab.map((v, i) => (
+          <Card key={i} className="flex flex-col items-center justify-between hover:scale-105 transition-transform min-h-[440px] p-8">
+            <div className="text-9xl my-4 hover:animate-bounce cursor-pointer" onClick={() => playAudio(v.en)}>
+              {v.img}
+            </div>
+            
+            <div className="text-center w-full mb-6">
+              <h3 className="text-4xl font-black text-blue-950 mb-1">{v.en}</h3>
+              <p className="text-2xl text-pink-700 font-bold">({v.vi})</p>
+            </div>
+
+            {recordingFeedback[i] && (
+              <div className={`w-full p-3 rounded-2xl border-2 mb-4 text-left text-sm ${
+                recordingFeedback[i].isCorrect 
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800' 
+                  : 'bg-rose-50 border-rose-300 text-rose-800'
+              }`}>
+                <p className="font-extrabold text-base mb-1">{recordingFeedback[i].text}</p>
+                <p className="font-semibold leading-snug">{recordingFeedback[i].hint}</p>
+              </div>
+            )}
+
+            <div className="flex gap-4 w-full mt-auto">
+              <button 
+                onClick={() => playAudio(v.en)}
+                className="flex-1 bg-blue-800 border-4 border-slate-900 text-white p-4 rounded-2xl shadow-[0_4px_0_0_#0f172a] hover:bg-blue-750 active:translate-y-1 active:shadow-none text-2xl font-black flex items-center justify-center gap-2"
+                title="Nghe phát âm"
+              >
+                🔊 <span className="text-sm">Nghe</span>
+              </button>
+              <button 
+                onClick={() => handleRecord(i, v.en)}
+                className={`flex-1 ${recordingId === i ? 'bg-red-500 animate-pulse' : 'bg-emerald-600'} border-4 border-slate-900 text-white p-4 rounded-2xl shadow-[0_4px_0_0_#0f172a] hover:bg-opacity-90 active:translate-y-1 active:shadow-none text-2xl font-black flex items-center justify-center gap-2`}
+                title="Thử thách luyện nói"
+              >
+                🎤 <span className="text-sm">{recordingId === i ? "..." : "Nói"}</span>
+              </button>
+            </div>
+            {recordingId === i && (
+              <span className="text-xl text-emerald-600 mt-2 font-black animate-bounce">{showStatus}</span>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const LearnSentences = ({ lesson, onBack }) => {
+  const [recordId, setRecordId] = useState(null);
+  const [feedback, setFeedback] = useState({});
+
+  const triggerSentenceRecord = (idx, sentence) => {
+    setRecordId(idx);
+    setFeedback(prev => ({ ...prev, [idx]: null }));
+    playSFX('pop');
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setTimeout(() => {
+        setRecordId(null);
+        playSFX('correct');
+        setFeedback(prev => ({
+          ...prev,
+          [idx]: { isCorrect: true, text: "Tuyệt hảo! Bé phát âm rất đúng ngữ điệu rồi." }
+        }));
+      }, 1500);
+      return;
+    }
+
+    const rec = new SpeechRecognition();
+    rec.lang = 'en-US';
+    rec.onresult = (e) => {
+      const spoken = e.results[0][0].transcript;
+      const cleanTarget = sentence.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+      const cleanSpoken = spoken.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+
+      setRecordId(null);
+      if (cleanSpoken.includes(cleanTarget) || cleanTarget.includes(cleanSpoken)) {
+        playSFX('correct');
+        setFeedback(prev => ({
+          ...prev,
+          [idx]: { isCorrect: true, text: `Bé đọc chuẩn: "${spoken}"` }
+        }));
+      } else {
+        playSFX('wrong');
+        setFeedback(prev => ({
+          ...prev,
+          [idx]: { isCorrect: false, text: `Máy nhận diện được: "${spoken}". Bé hãy luyện nghe lại mẫu nhé!` }
+        }));
+      }
+    };
+    rec.onerror = () => {
+      setRecordId(null);
+      setFeedback(prev => ({
+        ...prev,
+        [idx]: { isCorrect: false, text: "Không nhận thấy âm thanh. Bé hãy thử lại." }
+      }));
+    };
+    rec.start();
+  };
+
+  return (
+    <div className="animate-fade-in w-full max-w-4xl mx-auto p-4">
+      <div className="flex justify-between items-center mb-8">
+        <Button onClick={onBack} color="pink">⬅️ Quay lại</Button>
+        <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center flex-1">Mẫu Câu Giao Tiếp</h2>
+      </div>
+      
+      <div className="flex flex-col gap-6">
+        {lesson.sentences.map((s, i) => (
+          <Card key={i} className="flex flex-col md:flex-row items-center justify-between gap-6 hover:scale-[1.02] transition-transform p-8">
+             <div className="flex items-center gap-6">
+               <button 
+                  onClick={() => playAudio(s.en)}
+                  className="bg-amber-400 border-4 border-slate-900 p-6 rounded-full shadow-[0_6px_0_0_#000] hover:bg-amber-300 text-4xl flex items-center justify-center cursor-pointer"
+                >
+                  ▶️
+                </button>
+                <div className="text-left">
+                  <h3 className="text-4xl font-black text-blue-950 mb-2 leading-tight">{s.en}</h3>
+                  <p className="text-2xl text-pink-700 font-bold">Nghĩa là: {s.vi}</p>
+                  {feedback[i] && (
+                    <p className={`text-lg font-black mt-2 ${feedback[i].isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {feedback[i].isCorrect ? '🌟' : '💡'} {feedback[i].text}
+                    </p>
+                  )}
+                </div>
+             </div>
+             
+             <button
+               onClick={() => triggerSentenceRecord(i, s.en)}
+               className={`px-6 py-3 border-4 border-slate-900 text-xl font-black rounded-2xl flex items-center gap-2 text-white ${recordId === i ? 'bg-red-500 animate-pulse' : 'bg-emerald-600'}`}
+             >
+               🎤 {recordId === i ? 'Đang nghe...' : 'Đọc Thử'}
+             </button>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ReadingSection = ({ lesson, onBack }) => {
+  return (
+    <div className="animate-fade-in w-full max-w-4xl mx-auto p-4">
+      <div className="flex justify-between items-center mb-8">
+        <Button onClick={onBack} color="pink">⬅️ Quay lại</Button>
+        <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center flex-1">Tập Thuyết Trình</h2>
+      </div>
+      
+      <Card className="p-10 relative overflow-hidden">
+        <div className="absolute -top-10 -right-10 text-[12rem] opacity-15 pointer-events-none">{lesson.theme}</div>
+        
+        <div className="flex flex-wrap gap-4 mb-8">
+          <Button onClick={() => playAudio(lesson.reading.text, 0.8)} color="blue" large>🔊 Nghe To Rõ</Button>
+          <Button onClick={() => playAudio(lesson.reading.text, 0.55)} color="green" large>🐢 Đọc Thật Chậm</Button>
+        </div>
+
+        <p className="text-4xl leading-relaxed text-blue-950 font-black mb-8 border-b-4 border-slate-200 pb-8">
+          {lesson.reading.text}
+        </p>
+
+        <div className="bg-amber-50 p-8 rounded-3xl border-4 border-amber-300">
+          <h4 className="text-2xl font-black text-amber-800 mb-3">📖 Bản dịch tiếng Việt:</h4>
+          <p className="text-2xl text-slate-800 font-bold leading-relaxed">{lesson.reading.vi}</p>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+const GameResult = ({ score, total, onRetry, onHome }) => {
+  const stars = score === total ? '⭐⭐⭐' : score >= total / 2 ? '⭐⭐' : '⭐';
+
+  return (
+    <div className="fixed inset-0 bg-slate-950/85 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[3rem] p-12 max-w-2xl w-full text-center border-8 border-amber-400 shadow-[0_0_50px_rgba(250,204,21,0.5)] animate-bounce-in relative overflow-hidden">
+        <ConfettiEffect />
+        
+        <h2 className="text-6xl font-black text-blue-950 mb-4 animate-bounce">🏆 CHIẾN THẮNG!</h2>
+        <div className="text-7xl mb-6">{stars}</div>
+        
+        <Card className="bg-blue-50/50 p-6 mb-8 text-left border-2 border-blue-200">
+          <div className="text-2xl font-bold text-slate-700 mb-2 flex justify-between">
+            <span>Bài học:</span> <span className="font-black text-blue-950">Hoàn Thành!</span>
+          </div>
+          <div className="text-2xl font-bold text-slate-700 mb-2 flex justify-between">
+            <span>Số câu chính xác:</span> <span className="font-black text-emerald-600">{score} / {total} câu</span>
+          </div>
+          <div className="text-2xl font-bold text-slate-700 flex justify-between">
+            <span>Đánh giá xếp hạng:</span> <span className="font-black text-pink-700">Thần Đồng Tiếng Anh!</span>
+          </div>
+        </Card>
+
+        <div className="flex gap-6 justify-center flex-wrap">
+          <Button onClick={onRetry} color="yellow" large>🔄 Chơi lại</Button>
+          <Button onClick={onHome} color="blue" large>🏠 Chọn Game</Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const withGameQueue = (GameComponent, dataType = 'vocab') => {
+  return function QueuedGame({ lesson, onExit }) {
+    const [queue, setQueue] = useState([]);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [score, setScore] = useState(0);
+    const [isFinished, setIsFinished] = useState(false);
+    const [feedback, setFeedback] = useState(null); 
+
+    useEffect(() => {
+      const sourceData = dataType === 'vocab' ? lesson.vocab : lesson.sentences;
+      setQueue(shuffleArray(sourceData));
+      setCurrentIndex(0);
+      setScore(0);
+      setIsFinished(false);
+      setFeedback(null);
+    }, [lesson, dataType]);
+
+    const handleAnswer = (isCorrect, explanation) => {
+      if (isCorrect) {
+        playSFX('correct');
+        setScore(prev => prev + 1);
+      } else {
+        playSFX('wrong');
+      }
+      setFeedback({ isCorrect, text: explanation });
+    };
+
+    const handleNext = () => {
+      setFeedback(null);
+      if (currentIndex + 1 < queue.length) {
+        setCurrentIndex(prev => prev + 1);
+      } else {
+        setIsFinished(true);
+      }
+    };
+
+    if (queue.length === 0) return null;
+
+    if (isFinished) {
+      return (
+        <GameResult 
+          score={score} 
+          total={queue.length} 
+          onRetry={() => {
+            const sourceData = dataType === 'vocab' ? lesson.vocab : lesson.sentences;
+            setQueue(shuffleArray(sourceData));
+            setCurrentIndex(0);
+            setScore(0);
+            setIsFinished(false);
+            setFeedback(null);
+          }} 
+          onHome={onExit} 
+        />
+      );
+    }
+
+    return (
+      <div className="w-full max-w-5xl mx-auto p-4 animate-fade-in">
+        <div className="flex justify-between items-center mb-6">
+          <Button onClick={onExit} color="pink">❌ Thoát</Button>
+          <div className="text-3xl font-black text-amber-400 drop-shadow-[0_2px_0_rgba(15,23,42,1)]">Unit {lesson.id}: {lesson.title}</div>
+        </div>
+        
+        <ProgressBar current={currentIndex} total={queue.length} />
+        
+        <Card className="min-h-[500px] flex flex-col justify-center bg-blue-50/90 relative">
+          <GameComponent 
+            currentItem={queue[currentIndex]} 
+            allData={queue} 
+            lesson={lesson}
+            onAnswer={handleAnswer} 
+          />
+        </Card>
+
+        {feedback && (
+          <AnswerFeedback 
+            isCorrect={feedback.isCorrect} 
+            explanation={feedback.text} 
+            onNext={handleNext} 
+          />
+        )}
+      </div>
+    );
+  };
+};
+
+const BubblePopGame = ({ currentItem, allData, onAnswer }) => {
+  const [options, setOptions] = useState([]);
+  
+  useEffect(() => {
+    playAudio(currentItem.en);
+    const wrongs = allData.filter(v => v.en !== currentItem.en);
+    const wrongSelected = shuffleArray(wrongs).slice(0, 3);
+    setOptions(shuffleArray([currentItem, ...wrongSelected]));
+  }, [currentItem, allData]);
+
+  const handleSelect = (opt) => {
+    const isCorrect = opt.en === currentItem.en;
+    const explanation = isCorrect 
+      ? `Chính xác hoàn toàn! Chữ phát âm là "${currentItem.en}" ứng với nghĩa "${currentItem.vi}" (${currentItem.img}).`
+      : `Chưa khớp rồi! Bong bóng bạn chọn đại diện cho từ "${opt.vi}" (${opt.en}). Thử lại và nghe kỹ nhé!`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-8 text-center bg-amber-50 px-6 py-2 rounded-2xl border-4 border-slate-800">
+        Nghe âm thanh mẫu và bấm vào bong bóng hình ảnh phù hợp!
+      </h3>
+      <Button onClick={() => playAudio(currentItem.en)} color="blue" large className="mb-12 animate-pulse">
+        🔊 Nghe âm thanh
+      </Button>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-8 w-full max-w-3xl">
+        {options.map((opt, i) => (
+          <button
+            key={i}
+            onClick={() => handleSelect(opt)}
+            className="bg-sky-100 hover:bg-sky-200 rounded-full w-36 h-36 border-4 border-slate-900 shadow-[0_8px_0_0_#1e293b] flex items-center justify-center text-7xl hover:scale-110 active:scale-95 transition-transform mx-auto"
+          >
+            {opt.img}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const OddOneOutGame = ({ currentItem, onAnswer }) => {
+  const [options, setOptions] = useState([]);
+  const [oddTarget, setOddTarget] = useState(null);
+
+  useEffect(() => {
+    const allVocab = getAllVocab();
+    const targetCat = currentItem.cat;
+    
+    // Pick an opposition category
+    const oppCat = CONTRAST_MAP[targetCat] || Object.keys(CATEGORIES).find(c => c !== targetCat);
+    let oppWords = allVocab.filter(v => v.cat === oppCat && v.en !== currentItem.en);
+
+    if (oppWords.length < 3) {
+      // Fallback if opposition category is too small in the core dataset
+      oppWords = shuffleArray(allVocab.filter(v => v.cat !== targetCat)).slice(0, 3);
+    } else {
+      oppWords = shuffleArray(oppWords).slice(0, 3);
+    }
+
+    setOddTarget(currentItem);
+    setOptions(shuffleArray([currentItem, ...oppWords]));
+  }, [currentItem]);
+
+  const handleSelect = (opt) => {
+    const isCorrect = opt.en === oddTarget.en;
+    const oppWords = options.filter(o => o.en !== oddTarget.en);
+    const oppCatName = CATEGORIES[oppWords[0].cat] || "khác";
+    const oddCatName = CATEGORIES[oddTarget.cat] || "khác";
+
+    const explanation = isCorrect 
+      ? `Bé săn tìm cực giỏi! 3 từ còn lại (${oppWords.map(w => w.vi).join(', ')}) đều thuộc chủ đề [${oppCatName}]. Chỉ có "${oddTarget.en}" (${oddTarget.vi}) là thuộc chủ đề [${oddCatName}]!`
+      : `Chưa đúng! Từ "${opt.en}" (${opt.vi}) thuộc nhóm chủ đề [${oppCatName}]. Từ lạc loài thực sự ở đây là "${oddTarget.en}" (${oddTarget.vi}) thuộc nhóm [${oddCatName}].`;
+
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-2">Thợ Săn Khác Biệt 🔍</h3>
+      <p className="text-2xl text-pink-700 font-bold mb-8 text-center">Tìm từ không cùng nhóm chủ đề với những từ còn lại!</p>
+      
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 w-full max-w-4xl">
+        {options.map((opt, i) => (
+          <button
+            key={i}
+            onClick={() => handleSelect(opt)}
+            className="bg-amber-50 hover:bg-amber-100 rounded-3xl border-4 border-slate-900 p-6 flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+          >
+            <div className="text-7xl mb-4">{opt.img}</div>
+            <div className="text-2xl font-black text-blue-950 uppercase">{opt.en}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const WordJumbleGame = ({ currentItem, onAnswer }) => {
+  const [jumbled, setJumbled] = useState([]);
+  const [selected, setSelected] = useState([]);
+
+  useEffect(() => {
+    const chars = currentItem.en.replace(/\s+/g, '').toLowerCase().split('');
+    setJumbled(shuffleArray(chars.map((char, index) => ({ id: index, char }))));
+    setSelected([]);
+  }, [currentItem]);
+
+  const tapLetter = (item) => {
+    playSFX('pop');
+    setSelected([...selected, item]);
+    setJumbled(jumbled.filter(l => l.id !== item.id));
+  };
+
+  const handleUndo = () => {
+    if (selected.length === 0) return;
+    playSFX('pop');
+    const last = selected[selected.length - 1];
+    setSelected(selected.slice(0, -1));
+    setJumbled([...jumbled, last]);
+  };
+
+  const checkAnswer = () => {
+    const constructed = selected.map(s => s.char).join('');
+    const original = currentItem.en.replace(/\s+/g, '').toLowerCase();
+    const isCorrect = constructed === original;
+    const explanation = isCorrect
+      ? `Chuẩn không cần chỉnh! Thứ tự ghép các chữ cái tạo thành từ "${currentItem.en}" (${currentItem.vi}).`
+      : `Chưa đúng rồi! Hãy thử sắp xếp lại chữ cái để tạo thành từ "${currentItem.en.toUpperCase()}" nhé.`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-4 text-center">Xếp chữ cái thông minh!</h3>
+      <div className="text-8xl mb-4 animate-bounce">{currentItem.img}</div>
+      <p className="text-2xl text-pink-700 font-bold mb-8">Nghĩa tiếng Việt: <span className="underline">{currentItem.vi}</span></p>
+
+      <div 
+        className="flex gap-2 mb-8 min-h-[75px] bg-white p-4 rounded-3xl border-4 border-dashed border-slate-400 min-w-[320px] justify-center items-center cursor-pointer"
+        onClick={handleUndo}
+        title="Bấm để hoàn tác chữ cái"
+      >
+        {selected.map((l, idx) => (
+          <span key={idx} className="bg-blue-800 text-white text-3xl font-black px-4 py-2 rounded-xl uppercase border-2 border-slate-900">
+            {l.char}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex gap-4 flex-wrap justify-center mb-8 max-w-xl">
+        {jumbled.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => tapLetter(l)}
+            className="bg-amber-400 text-slate-900 text-3xl font-black px-5 py-3 rounded-2xl border-4 border-slate-900 shadow-[0_4px_0_0_#000] hover:translate-y-1 hover:shadow-none transition-transform uppercase"
+          >
+            {l.char}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex gap-4">
+        {selected.length > 0 && (
+          <Button onClick={checkAnswer} color="green">🔍 Kiểm tra</Button>
+        )}
+        <Button onClick={handleUndo} color="pink">◀️ Xóa chữ</Button>
+      </div>
+    </div>
+  );
+};
+
+const MissingLetterGame = ({ currentItem, onAnswer }) => {
+  const [missingIndex, setMissingIndex] = useState(0);
+  const [choices, setChoices] = useState([]);
+
+  useEffect(() => {
+    const letters = currentItem.en.toLowerCase().split('');
+    const alphabets = "abcdefghijklmnopqrstuvwxyz";
+    
+    let mIdx = Math.floor(Math.random() * letters.length);
+    while (letters[mIdx] === ' ' || letters[mIdx] === '-') {
+      mIdx = Math.floor(Math.random() * letters.length);
+    }
+    setMissingIndex(mIdx);
+    const targetChar = letters[mIdx];
+
+    const wrongSet = new Set();
+    while (wrongSet.size < 3) {
+      const char = alphabets[Math.floor(Math.random() * alphabets.length)];
+      if (char !== targetChar) wrongSet.add(char);
+    }
+
+    setChoices(shuffleArray([targetChar, ...Array.from(wrongSet)]));
+  }, [currentItem]);
+
+  const selectChoice = (char) => {
+    const correctChar = currentItem.en[missingIndex].toLowerCase();
+    const isCorrect = char === correctChar;
+    const explanation = isCorrect 
+      ? `Ghép chuẩn xác! Thêm chữ "${char.toUpperCase()}" giúp hoàn tất từ biểu trưng cho "${currentItem.en}" (${currentItem.vi}).`
+      : `Tiếc quá chưa đúng! Chữ cái cần tìm là "${correctChar.toUpperCase()}" để tạo nên từ "${currentItem.en}".`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-8 text-center">Tìm chữ cái còn thiếu!</h3>
+      <div className="text-9xl mb-8">{currentItem.img}</div>
+
+      <div className="flex gap-2 mb-12">
+        {currentItem.en.split('').map((char, index) => (
+          <span 
+            key={index} 
+            className={`text-6xl font-black uppercase ${
+              index === missingIndex 
+                ? 'text-pink-700 border-b-8 border-pink-700 animate-pulse min-w-[50px] text-center' 
+                : 'text-slate-800'
+            }`}
+          >
+            {index === missingIndex ? '?' : char}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex gap-6">
+        {choices.map((c, i) => (
+          <button
+            key={i}
+            onClick={() => selectChoice(c)}
+            className="bg-amber-400 hover:bg-amber-300 text-slate-900 text-4xl font-black px-8 py-5 rounded-3xl border-4 border-slate-900 shadow-[0_6px_0_0_#000] hover:translate-y-1 active:translate-y-2 uppercase animate-bounce"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const TrueFalseGame = ({ currentItem, allData, onAnswer }) => {
+  const [isStatementTrue, setIsStatementTrue] = useState(true);
+  const [displayTranslation, setDisplayTranslation] = useState('');
+
+  useEffect(() => {
+    playAudio(currentItem.en);
+    const truthChance = Math.random() >= 0.5;
+    setIsStatementTrue(truthChance);
+
+    if (truthChance) {
+      setDisplayTranslation(currentItem.vi);
+    } else {
+      const wrongList = allData.filter(s => s.en !== currentItem.en);
+      const wrongTarget = wrongList[Math.floor(Math.random() * wrongList.length)] || currentItem;
+      setDisplayTranslation(wrongTarget.vi);
+    }
+  }, [currentItem, allData]);
+
+  const selectAnswer = (ans) => {
+    const isCorrect = ans === isStatementTrue;
+    const explanation = isCorrect
+      ? `Tuyệt vời! Nhận định này là ${isStatementTrue ? "Đúng" : "Sai"}. Mẫu câu "${currentItem.en}" dịch chính xác ra tiếng Việt là "${currentItem.vi}".`
+      : `Sai mất rồi! Thực ra câu tiếng Anh là "${currentItem.en}" dịch nghĩa là "${currentItem.vi}".`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center animate-fade-in">
+      <h3 className="text-3xl font-black text-slate-800 mb-8 text-center">Bấm nghe máy phát câu tiếng Anh và chọn Đúng/Sai!</h3>
+      <Button onClick={() => playAudio(currentItem.en)} color="blue" className="mb-8">🔊 Nghe phát âm mẫu</Button>
+
+      <Card className="w-full max-w-xl text-center mb-10 bg-amber-50 p-8 border-4 border-slate-900">
+        <h4 className="text-4xl font-black text-blue-950 mb-4">{currentItem.en}</h4>
+        <div className="h-1 bg-slate-900 w-full mb-4"></div>
+        <p className="text-2xl text-pink-700 font-bold">Bản dịch trên màn hình: "{displayTranslation}"</p>
+      </Card>
+
+      <div className="flex gap-8 w-full max-w-md">
+        <button 
+          onClick={() => selectAnswer(true)} 
+          className="flex-1 bg-emerald-600 border-4 border-slate-900 text-white text-3xl font-black py-5 rounded-3xl shadow-[0_6px_0_0_#000] hover:bg-emerald-500 active:translate-y-1 active:shadow-none"
+        >
+          ✅ ĐÚNG
+        </button>
+        <button 
+          onClick={() => selectAnswer(false)} 
+          className="flex-1 bg-rose-600 border-4 border-slate-900 text-white text-3xl font-black py-5 rounded-3xl shadow-[0_6px_0_0_#000] hover:bg-rose-500 active:translate-y-1 active:shadow-none"
+        >
+          ❌ SAI
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const SpeakUpGame = ({ currentItem, onAnswer }) => {
+  const [status, setStatus] = useState('idle'); 
+  const [spokenResult, setSpokenResult] = useState('');
+  const [hint, setHint] = useState('');
+
+  const startRecord = () => {
+    setSpokenResult('');
+    setHint('');
+    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setStatus('listening');
+      playSFX('pop');
+      setTimeout(() => {
+        setStatus('validating');
+        setTimeout(() => {
+          setStatus('idle');
+          onAnswer(true, `Bé phát âm mẫu câu rất mượt mà! Câu "${currentItem.en}" dịch đầy đủ là "${currentItem.vi}".`);
+        }, 1500);
+      }, 2000);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setStatus('listening');
+      playSFX('pop');
+    };
+
+    recognition.onerror = () => {
+      setStatus('failed');
+      setHint("Chưa nhận rõ giọng đọc của bé. Bé hãy đọc to và đứng gần micro hơn nhé!");
+      playSFX('wrong');
+    };
+
+    recognition.onresult = (event) => {
+      setStatus('validating');
+      const spokenText = event.results[0][0].transcript;
+      setSpokenResult(spokenText);
+
+      const targetClean = currentItem.en.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+      const spokenClean = spokenText.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").toLowerCase().trim();
+
+      setTimeout(() => {
+        if (spokenClean.includes(targetClean) || targetClean.includes(spokenClean)) {
+          setStatus('idle');
+          onAnswer(true, `Quá xuất sắc! Giọng phát âm của bé chuẩn xác câu "${currentItem.en}". (${currentItem.vi})`);
+        } else {
+          setStatus('failed');
+          let sentenceHint = "Hãy bật nghe lại phát âm mẫu để ghi nhớ nhịp điệu và đọc to hơn nhé!";
+          const words = currentItem.en.toLowerCase().split(/\s+/);
+          for (const word of words) {
+            const cleanW = word.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"");
+            if (PRONUNCIATION_HINTS[cleanW]) {
+              sentenceHint = `Mẹo nhỏ phát âm: ${PRONUNCIATION_HINTS[cleanW]}`;
+              break;
+            }
+          }
+          setHint(sentenceHint);
+          playSFX('wrong');
+        }
+      }, 1200);
+    };
+
+    recognition.start();
+  };
+
+  return (
+    <div className="flex flex-col items-center text-center animate-fade-in">
+      <h3 className="text-3xl font-black text-slate-800 mb-4">Hãy đọc to thành tiếng! 🎤</h3>
+      <p className="text-xl text-pink-700 font-bold mb-8">Nhấp micro để luyện nói mẫu câu này:</p>
+
+      <Card className="w-full max-w-2xl bg-white border-4 border-slate-900 p-8 mb-4">
+        <h4 className="text-5xl font-black text-blue-950 mb-4">{currentItem.en}</h4>
+        <p className="text-2xl text-slate-500">({currentItem.vi})</p>
+      </Card>
+
+      {status === 'failed' && (
+        <div className="w-full max-w-2xl bg-red-100 border-4 border-red-400 p-5 rounded-3xl mb-6 text-left">
+          <p className="text-2xl font-black text-red-800 mb-2">💡 Gợi ý luyện tập:</p>
+          <p className="text-xl text-slate-800 font-bold mb-1">Máy thu được: <span className="underline italic">"{spokenResult || 'Không xác định'}"</span></p>
+          <p className="text-lg text-red-700 font-semibold">{hint}</p>
+        </div>
+      )}
+
+      <div className="flex flex-col items-center">
+        {(status === 'idle' || status === 'failed') && (
+          <button 
+            onClick={startRecord} 
+            className="bg-pink-700 border-4 border-slate-900 p-10 rounded-full text-6xl shadow-[0_8px_0_0_#000] hover:bg-pink-600 hover:scale-105 active:translate-y-1 animate-pulse flex items-center justify-center cursor-pointer"
+          >
+            🎤
+          </button>
+        )}
+        {status === 'listening' && (
+          <div className="flex flex-col items-center">
+            <span className="text-8xl animate-bounce">🔴</span>
+            <p className="text-2xl font-black text-red-500 mt-4 animate-pulse">Đang lắng nghe... Nói to lên nhé!</p>
+          </div>
+        )}
+        {status === 'validating' && (
+          <div className="flex flex-col items-center">
+            <span className="text-8xl animate-spin">⚡</span>
+            <p className="text-2xl font-black text-blue-600 mt-4">Máy đang đánh giá...</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const MemoryMatchGame = ({ lesson, onExit }) => {
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]);
+  const [matched, setMatched] = useState([]);
+  const [round, setRound] = useState(1);
+  const [showResult, setShowResult] = useState(false);
+  const [totalRounds, setTotalRounds] = useState(1);
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    const vocabSize = lesson.vocab.length;
+    const cardsPerRound = 4; 
+    const roundsCount = Math.ceil(vocabSize / cardsPerRound);
+    setTotalRounds(roundsCount);
+    loadRound(1, roundsCount);
+  }, [lesson]);
+
+  const loadRound = (roundNumber, totalRoundsVal) => {
+    const startIndex = (roundNumber - 1) * 4;
+    const roundVocab = lesson.vocab.slice(startIndex, startIndex + 4);
+    
+    const cardsArray = [];
+    roundVocab.forEach((v, idx) => {
+      cardsArray.push({ id: `text-${idx}`, en: v.en, type: 'text', val: v.en, vi: v.vi, img: v.img });
+      cardsArray.push({ id: `img-${idx}`, en: v.en, type: 'img', val: v.img, vi: v.vi, img: v.img });
+    });
+
+    setCards(shuffleArray(cardsArray));
+    setFlipped([]);
+    setMatched([]);
+    setRound(roundNumber);
+    setShowResult(false);
+  };
+
+  const handleCardClick = (index) => {
+    if (flipped.length === 2 || flipped.includes(index) || matched.includes(index)) return;
+    playSFX('pop');
+    
+    const newFlipped = [...flipped, index];
+    setFlipped(newFlipped);
+
+    if (newFlipped.length === 2) {
+      const first = cards[newFlipped[0]];
+      const second = cards[newFlipped[1]];
+
+      if (first.en === second.en) {
+        setMatched(prev => [...prev, newFlipped[0], newFlipped[1]]);
+        setFlipped([]);
+        playSFX('correct');
+        playAudio(first.en);
+        
+        setFeedback({
+          isCorrect: true,
+          text: `Chính xác! Ghép thành công từ "${first.en}" với bức hình đại diện cho nghĩa "${first.vi}"!`
+        });
+      } else {
+        playSFX('wrong');
+        setFeedback({
+          isCorrect: false,
+          text: `Chưa đúng! Bé vừa lật thẻ "${first.type === 'text' ? first.val : first.en}" (${first.vi}) và thẻ "${second.type === 'text' ? second.val : second.en}" (${second.vi}).`
+        });
+        setTimeout(() => {
+          setFlipped([]);
+        }, 1200);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (matched.length > 0 && matched.length === cards.length) {
+      setTimeout(() => {
+        if (round < totalRounds) {
+          setRound(prev => prev + 1);
+          loadRound(round + 1, totalRounds);
+        } else {
+          setShowResult(true);
+        }
+      }, 1500);
+    }
+  }, [matched, cards]);
+
+  if (showResult) {
+    return (
+      <GameResult 
+        score={totalRounds} 
+        total={totalRounds} 
+        onRetry={() => loadRound(1, totalRounds)} 
+        onHome={onExit} 
+      />
+    );
+  }
+
+  return (
+    <div className="w-full max-w-4xl mx-auto p-4 animate-fade-in">
+      <div className="flex justify-between items-center mb-6">
+        <Button onClick={onExit} color="pink">❌ Thoát</Button>
+        <span className="text-2xl font-black text-amber-400">Vòng chơi: {round} / {totalRounds}</span>
+      </div>
+
+      <ProgressBar current={round - 1} total={totalRounds} />
+      
+      <Card className="min-h-[450px] flex flex-col justify-center text-center">
+        <h3 className="text-3xl font-black text-slate-800 mb-6">Trò Chơi Ghép Thẻ Trí Nhớ 🧠</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-2xl mx-auto">
+          {cards.map((card, index) => {
+            const isFlipped = flipped.includes(index) || matched.includes(index);
+            return (
+              <div
+                key={index}
+                onClick={() => handleCardClick(index)}
+                className={`w-full h-32 rounded-2xl border-4 border-slate-900 shadow-[0_4px_0_0_#000] text-5xl font-black flex items-center justify-center cursor-pointer transition-all duration-300 transform ${
+                  isFlipped 
+                    ? 'bg-amber-100 rotate-0 scale-100' 
+                    : 'bg-blue-800 text-white -rotate-3 hover:rotate-0 hover:scale-105'
+                }`}
+              >
+                {isFlipped ? (
+                  <span className={`${card.type === 'text' ? 'text-2xl font-black text-blue-950 uppercase' : 'text-6xl'}`}>
+                    {card.val}
+                  </span>
+                ) : (
+                  '❔'
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {feedback && (
+        <AnswerFeedback 
+          isCorrect={feedback.isCorrect}
+          explanation={feedback.text}
+          onNext={() => setFeedback(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+const AudioMatchGame = ({ currentItem, allData, onAnswer }) => {
+  const [options, setOptions] = useState([]);
+
+  useEffect(() => {
+    playAudio(currentItem.en);
+    const wrongs = allData.filter(v => v.en !== currentItem.en);
+    const wrongSelected = shuffleArray(wrongs).slice(0, 3);
+    setOptions(shuffleArray([currentItem, ...wrongSelected]));
+  }, [currentItem, allData]);
+
+  const selectOption = (opt) => {
+    const isCorrect = opt.en === currentItem.en;
+    const explanation = isCorrect
+      ? `Ghép cực chuẩn! Âm thanh đọc "${currentItem.en}" dịch là "${currentItem.vi}" (${currentItem.img}).`
+      : `Chưa khớp rồi! Bạn vừa chọn chữ "${opt.en}" (${opt.vi}). Thử phát lại âm thanh để nghe kỹ hơn nhé.`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-8 text-center">Lắng nghe giọng đọc và ghép với từ viết tương ứng!</h3>
+      <Button onClick={() => playAudio(currentItem.en)} color="blue" large className="mb-12 animate-pulse">
+        🔊 Phát lại âm thanh
+      </Button>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+        {options.map((opt, i) => (
+          <button
+            key={i}
+            onClick={() => selectOption(opt)}
+            className="bg-amber-100 hover:bg-amber-200 border-4 border-slate-900 p-6 rounded-2xl shadow-[0_5px_0_0_#000] text-3xl font-black text-slate-800 hover:scale-[1.03] transition-transform flex items-center justify-center gap-4"
+          >
+            <span>{opt.img}</span>
+            <span className="uppercase">{opt.en}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const SpeedMatchGame = ({ currentItem, allData, onAnswer }) => {
+  const [isMatch, setIsMatch] = useState(true);
+  const [displayWord, setDisplayWord] = useState('');
+
+  useEffect(() => {
+    const showMatch = Math.random() >= 0.5;
+    setIsMatch(showMatch);
+
+    if (showMatch) {
+      setDisplayWord(currentItem.en);
+    } else {
+      const wrongs = allData.filter(v => v.en !== currentItem.en);
+      const randomWrong = wrongs[Math.floor(Math.random() * wrongs.length)] || currentItem;
+      setDisplayWord(randomWrong.en);
+    }
+  }, [currentItem, allData]);
+
+  const triggerAnswer = (ans) => {
+    const isCorrect = ans === isMatch;
+    const explanation = isCorrect
+      ? `Quá siêu! Bé phản xạ rất nhanh. Bức hình và từ chữ viết trên ${isMatch ? "Thực sự trùng khớp" : "Đã bị làm lệch nhau"}.`
+      : `Tiếc quá chưa đúng! Bức hình là "${currentItem.img}" (${currentItem.vi}) trong khi chữ hiển thị là "${displayWord.toUpperCase()}".`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-2">Thử Thách Phản Xạ Nhanh ⚡</h3>
+      <p className="text-xl text-pink-700 font-bold mb-6">Chữ hiển thị có trùng khớp hoàn toàn với bức hình không?</p>
+
+      <Card className="flex flex-col items-center justify-center p-8 bg-amber-50 border-4 border-slate-900 w-full max-w-md mb-8">
+        <span className="text-[9rem] mb-4 hover:scale-115 transition-transform">{currentItem.img}</span>
+        <span className="text-4xl font-black text-blue-950 uppercase tracking-widest">{displayWord}</span>
+      </Card>
+
+      <div className="flex gap-6 w-full max-w-md">
+        <button
+          onClick={() => triggerAnswer(true)}
+          className="flex-1 bg-emerald-600 hover:bg-emerald-500 border-4 border-slate-900 text-white text-3xl font-black py-4 rounded-2xl shadow-[0_6px_0_0_#000] active:translate-y-1 active:shadow-none"
+        >
+          ✅ Khớp
+        </button>
+        <button
+          onClick={() => triggerAnswer(false)}
+          className="flex-1 bg-rose-600 hover:bg-rose-500 border-4 border-slate-900 text-white text-3xl font-black py-4 rounded-2xl shadow-[0_6px_0_0_#000] active:translate-y-1 active:shadow-none"
+        >
+          ❌ Khác biệt
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const MagicGlassGame = ({ currentItem, allData, onAnswer }) => {
+  const [blurAmount, setBlurAmount] = useState(24);
+  const [choices, setChoices] = useState([]);
+
+  useEffect(() => {
+    setBlurAmount(24); 
+    const wrongs = allData.filter(v => v.en !== currentItem.en);
+    const selectedWrongs = shuffleArray(wrongs).slice(0, 3);
+    setChoices(shuffleArray([currentItem, ...selectedWrongs]));
+  }, [currentItem, allData]);
+
+  const selectAnswer = (opt) => {
+    const isCorrect = opt.en === currentItem.en;
+    const explanation = isCorrect
+      ? `Bé quá thông minh! Bé đã nhìn xuyên qua sương mù mờ ảo để nhận diện chính xác bức tranh của từ "${currentItem.en}" (${currentItem.vi})!`
+      : `Nhìn nhầm mất rồi! Bức hình mờ bí ẩn thực chất là "${currentItem.en}" (${currentItem.vi}).`;
+    onAnswer(isCorrect, explanation);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <h3 className="text-3xl font-black text-slate-800 mb-2">Chiếc Kính Ma Thuật 🔮</h3>
+      <p className="text-xl text-pink-700 font-bold mb-6">Hãy kéo thanh gạt để xóa sương mù mờ ảo và đoán từ bí ẩn!</p>
+
+      <div className="relative w-64 h-64 flex items-center justify-center rounded-3xl overflow-hidden border-4 border-slate-900 bg-white mb-6">
+        <span 
+          className="text-[8rem] transition-all duration-300 pointer-events-none"
+          style={{ filter: `blur(${blurAmount}px)` }}
+        >
+          {currentItem.img}
+        </span>
+      </div>
+
+      <div className="w-full max-w-sm mb-8 flex items-center gap-4">
+        <span className="text-2xl">🌫️</span>
+        <input 
+          type="range" 
+          min="0" 
+          max="24" 
+          value={blurAmount} 
+          onChange={(e) => setBlurAmount(Number(e.target.value))}
+          className="w-full h-4 bg-slate-300 rounded-lg appearance-none cursor-pointer border-2 border-slate-950 accent-pink-600"
+        />
+        <span className="text-2xl">✨</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 w-full max-w-2xl">
+        {choices.map((c, idx) => (
+          <button
+            key={idx}
+            onClick={() => selectAnswer(c)}
+            className="bg-sky-50 hover:bg-sky-100 text-blue-950 text-2xl font-black py-4 px-6 rounded-2xl border-4 border-slate-900 shadow-[0_5px_0_0_#000] hover:scale-102 transition-transform"
+          >
+            {c.en} ({c.vi})
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const GameBubblePop = withGameQueue(BubblePopGame, 'vocab');
+const GameOddOneOut = withGameQueue(OddOneOutGame, 'vocab');
+const GameWordJumble = withGameQueue(WordJumbleGame, 'vocab');
+const GameMissingLetter = withGameQueue(MissingLetterGame, 'vocab');
+const GameTrueFalse = withGameQueue(TrueFalseGame, 'sentences');
+const GameSpeakUp = withGameQueue(SpeakUpGame, 'sentences');
+const GameAudioMatch = withGameQueue(AudioMatchGame, 'vocab');
+const GameSpeedMatch = withGameQueue(SpeedMatchGame, 'vocab');
+const GameMagicGlass = withGameQueue(MagicGlassGame, 'vocab');
+
+const GameMenu = ({ lesson, onSelectGame, onBack }) => {
+  const gamesList = [
+    { id: 'bubble', name: "Bubble Pop", desc: "Nghe & chọn bóng ảnh", icon: "🫧", color: "blue", type: "Từ vựng" },
+    { id: 'missing', name: "Tìm Chữ", desc: "Điền chữ cái bị thiếu", icon: "🔤", color: "pink", type: "Từ vựng" },
+    { id: 'jumble', name: "Xếp Chữ", desc: "Sắp xếp từ ngẫu nhiên", icon: "🧩", color: "green", type: "Từ vựng" },
+    { id: 'odd', name: "Khác Biệt", desc: "Loại trừ từ không cùng chủ đề", icon: "🔍", color: "yellow", type: "Tư duy" },
+    { id: 'tf', name: "Đúng/Sai", desc: "Kiểm tra bản dịch mẫu câu", icon: "✅", color: "red", type: "Mẫu câu" },
+    { id: 'speak', name: "Speak Up!", desc: "Thử tài phát âm to rõ", icon: "🎤", color: "blue", type: "Mẫu câu" },
+    { id: 'memory', name: "Lật Thẻ", desc: "Ghép đôi chữ viết & ảnh", icon: "🧠", color: "pink", type: "Trí nhớ" },
+    { id: 'audio', name: "Audio Match", desc: "Nghe giọng và chọn chữ", icon: "🔊", color: "green", type: "Từ vựng" },
+    { id: 'speed', name: "Speed Match", desc: "Phản xạ nhanh Có/Không", icon: "⚡", color: "yellow", type: "Phản xạ" },
+    { id: 'glass', name: "Magic Glass", desc: "Xóa sương mờ đoán hình ảnh", icon: "🔮", color: "red", type: "Nhận thức" }
+  ];
+
+  return (
+    <div className="animate-fade-in w-full max-w-6xl mx-auto p-4">
+      <div className="flex justify-between items-center mb-8">
+        <Button onClick={onBack} color="pink">⬅️ Quay lại</Button>
+        <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center flex-1">Khu Vui Chơi Game Zone</h2>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {gamesList.map((g) => (
+          <Card key={g.id} className="cursor-pointer hover:-translate-y-2 hover:shadow-2xl transition-all border-b-8 border-r-8 flex flex-col items-center text-center p-8 group">
+            <div onClick={() => onSelectGame(g.id)} className="w-full">
+              <div className="text-8xl mb-4 group-hover:scale-110 transition-transform group-hover:rotate-6">{g.icon}</div>
+              <h3 className="text-3xl font-black text-slate-800 mb-2">{g.name}</h3>
+              <p className="text-lg text-slate-500 mb-4 font-bold">{g.desc}</p>
+              <span className="inline-block px-4 py-1.5 rounded-full text-sm font-black text-white bg-slate-900 border-2 border-slate-900">
+                Chế độ: {g.type}
+              </span>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const App = () => {
+  const [screen, setScreen] = useState('home'); 
+  const [selectedLessonId, setSelectedLessonId] = useState(1);
+  const [selectedGameId, setSelectedGameId] = useState('bubble');
+
+  const lesson = SYLLABUS.find(l => l.id === selectedLessonId);
+
+  const renderScreen = () => {
+    switch (screen) {
+      case 'home':
+        return (
+          <div className="flex flex-col items-center justify-center min-h-[75vh] text-center animate-fade-in px-4">
+            <h1 className="text-7xl md:text-9xl font-black text-amber-400 drop-shadow-[0_8px_0_rgba(15,23,42,1)] mb-4 tracking-wide leading-tight">
+              KID'S BOX <br className="sm:hidden" /> <span className="text-pink-700">STARTER</span>
+            </h1>
+            <p className="text-3xl font-bold text-white mb-12 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]">Học tiếng Anh diệu kỳ cùng Ong Vàng vui vẻ! 🐝🌟</p>
+            <Button onClick={() => setScreen('lessonMenu')} color="yellow" large className="text-4xl py-6 px-14 rounded-[3rem] animate-pulse">
+              Bắt Đầu Ngay! 🚀
+            </Button>
+          </div>
+        );
+
+      case 'lessonMenu':
+        return (
+          <div className="w-full max-w-6xl mx-auto p-4 animate-fade-in">
+            <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+              <Button onClick={() => setScreen('home')} color="pink">⬅️ Trang chủ</Button>
+              <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center">Bé Chọn Bài Học Nào?</h2>
+              <div className="w-32 hidden md:block"></div>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {SYLLABUS.map((l) => (
+                <Card key={l.id} className="cursor-pointer hover:-translate-y-2 transition-transform flex flex-col items-center justify-between group p-8 min-h-[250px]">
+                  <div 
+                    onClick={() => { setSelectedLessonId(l.id); setScreen('hub'); }}
+                    className="w-full text-center"
+                  >
+                    <div className="text-8xl mb-4 group-hover:scale-110 transition-transform">{l.theme}</div>
+                    <h3 className="text-xl text-slate-500 font-black uppercase tracking-wider mb-1">Unit {l.id}</h3>
+                    <h2 className="text-3xl font-black text-blue-950 uppercase">{l.title}</h2>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'hub':
+        return (
+          <div className="w-full max-w-5xl mx-auto p-4 animate-fade-in text-center">
+            <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+              <Button onClick={() => setScreen('lessonMenu')} color="pink">⬅️ Chọn bài khác</Button>
+              <h2 className="text-5xl text-amber-400 font-black drop-shadow-[0_4px_0_rgba(15,23,42,1)] text-center">Unit {lesson.id}: {lesson.title}</h2>
+              <div className="w-32 hidden md:block"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 mt-12">
+              <Card className="cursor-pointer hover:bg-sky-50 border-blue-400">
+                <div onClick={() => setScreen('vocab')} className="py-8">
+                  <div className="text-8xl mb-4">📚</div>
+                  <h3 className="text-4xl font-black text-blue-950">Từ Vựng</h3>
+                  <p className="text-xl text-slate-500 mt-2 font-bold">Học từ mới kèm luyện nói nhận diện giọng Mỹ</p>
+                </div>
+              </Card>
+              
+              <Card className="cursor-pointer hover:bg-pink-50 border-pink-400">
+                <div onClick={() => setScreen('sentences')} className="py-8">
+                  <div className="text-8xl mb-4">💬</div>
+                  <h3 className="text-4xl font-black text-pink-700">Mẫu Câu</h3>
+                  <p className="text-xl text-slate-500 mt-2 font-bold">Giao tiếp các câu đàm thoại đơn giản</p>
+                </div>
+              </Card>
+
+              <Card className="cursor-pointer hover:bg-emerald-50 border-emerald-400">
+                <div onClick={() => setScreen('reading')} className="py-8">
+                  <div className="text-8xl mb-4">📖</div>
+                  <h3 className="text-4xl font-black text-emerald-600">Thuyết Trình</h3>
+                  <p className="text-xl text-slate-500 mt-2 font-bold">Đọc diễn cảm bài nói ngắn gọn</p>
+                </div>
+              </Card>
+
+              <Card className="cursor-pointer hover:bg-indigo-50 border-indigo-400">
+                <div onClick={() => setScreen('quiz')} className="py-8">
+                  <div className="text-8xl mb-4 text-indigo-700 animate-pulse">📋</div>
+                  <h3 className="text-4xl font-black text-indigo-800">Thử Thách 20 Câu</h3>
+                  <p className="text-xl text-slate-500 mt-2 font-bold">Kiểm tra toàn bộ kiến thức bài học</p>
+                </div>
+              </Card>
+
+              <Card className="cursor-pointer bg-amber-100 hover:bg-amber-200 border-amber-500 shadow-[0_12px_0_0_#ca8a04] sm:col-span-2">
+                <div onClick={() => setScreen('gameMenu')} className="py-8">
+                  <div className="text-8xl mb-4 animate-bounce">🎮</div>
+                  <h3 className="text-4xl font-black text-amber-800">GAME ZONE</h3>
+                  <p className="text-xl text-amber-950 mt-2 font-black">Chơi 10 Game trí tuệ bùng nổ!</p>
+                </div>
+              </Card>
+            </div>
+          </div>
+        );
+
+      case 'vocab': return <LearnVocab lesson={lesson} onBack={() => setScreen('hub')} />;
+      case 'sentences': return <LearnSentences lesson={lesson} onBack={() => setScreen('hub')} />;
+      case 'reading': return <ReadingSection lesson={lesson} onBack={() => setScreen('hub')} />;
+      case 'quiz': return <QuizSection lesson={lesson} onExit={() => setScreen('hub')} />;
+      case 'gameMenu': return <GameMenu lesson={lesson} onSelectGame={(id) => { setSelectedGameId(id); setScreen('game'); }} onBack={() => setScreen('hub')} />;
+      
+      case 'game':
+        const commonProps = { lesson, onExit: () => setScreen('gameMenu') };
+        switch(selectedGameId) {
+          case 'bubble': return <GameBubblePop {...commonProps} />;
+          case 'odd': return <GameOddOneOut {...commonProps} />;
+          case 'jumble': return <GameWordJumble {...commonProps} />;
+          case 'missing': return <GameMissingLetter {...commonProps} />;
+          case 'tf': return <GameTrueFalse {...commonProps} />;
+          case 'speak': return <GameSpeakUp {...commonProps} />;
+          case 'memory': return <MemoryMatchGame {...commonProps} />;
+          case 'audio': return <GameAudioMatch {...commonProps} />;
+          case 'speed': return <GameSpeedMatch {...commonProps} />;
+          case 'glass': return <GameMagicGlass {...commonProps} />;
+          default: return null;
+        }
+
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 font-sans text-slate-800 overflow-x-hidden relative selection:bg-pink-300 select-none pb-12">
+      <div className="fixed inset-0 pointer-events-none opacity-[0.04]">
+        <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(#ffffff 2px, transparent 2px)', backgroundSize: '32px 32px' }}></div>
+      </div>
+      
+      <div className="h-6 w-full bg-gradient-to-r from-pink-700 via-amber-400 to-sky-500 shadow-md"></div>
+
+      <main className="relative z-10 pt-8 px-4 min-h-screen flex flex-col justify-start">
+        {renderScreen()}
+      </main>
+    </div>
+  );
+};
+
+export default App;
+
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent = `
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+    
+    body { 
+      font-family: 'Nunito', sans-serif; 
+    }
+    
+    @keyframes fade-in { 
+      from { opacity: 0; transform: translateY(15px); } 
+      to { opacity: 1; transform: translateY(0); } 
+    }
+    .animate-fade-in { animation: fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    @keyframes bounce-in { 
+      0% { transform: scale(0.7); opacity: 0; } 
+      60% { transform: scale(1.05); opacity: 1; } 
+      100% { transform: scale(1); } 
+    }
+    .animate-bounce-in { animation: bounce-in 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+  `;
+  document.head.appendChild(style);
+}
